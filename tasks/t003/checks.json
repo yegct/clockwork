@@ -1,0 +1,84 @@
+{
+  "views": [
+    {
+      "name": "default",
+      "query": "",
+      "actions": [],
+      "probes": [
+        { "label": "camera() exposes the pose", "js": "window.__demo.camera()", "truthy": true },
+        { "label": "default camera sits in front of the dial", "js": "window.__demo.camera().z", "min": 0.5 },
+        { "label": "default distance to target is sensible", "js": "(function(c){return Math.hypot(c.x-c.tx,c.y-c.ty,c.z-c.tz)})(window.__demo.camera())", "min": 1.5, "max": 12 },
+        { "label": "default target is at the dial", "js": "(function(c){return Math.hypot(c.tx,c.ty-0.33,c.tz)})(window.__demo.camera())", "max": 1 }
+      ],
+      "regions": [
+        {
+          "label": "chapter ring and hands are drawn at the centre",
+          "x0": 0.30, "y0": 0.18, "x1": 0.70, "y1": 0.82,
+          "minTexture": 0.015,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 12 }
+        }
+      ]
+    },
+    {
+      "name": "orbit-drag",
+      "query": "",
+      "actions": [
+        { "js": "(function(c){window.__c0=[c.x,c.y,c.z,c.tx,c.ty,c.tz]})(window.__demo.camera())" },
+        { "drag": [[0.45, 0.5], [0.5, 0.5]] },
+        { "js": "(function(c){window.__c1=[c.x,c.y,c.z,c.tx,c.ty,c.tz]})(window.__demo.camera())" }
+      ],
+      "probes": [
+        { "label": "drag moves the camera position", "js": "Math.hypot(window.__c1[0]-window.__c0[0],window.__c1[1]-window.__c0[1],window.__c1[2]-window.__c0[2])", "min": 0.2 },
+        { "label": "drag keeps the orbit target fixed", "js": "Math.hypot(window.__c1[3]-window.__c0[3],window.__c1[4]-window.__c0[4],window.__c1[5]-window.__c0[5])", "max": 0.001 },
+        { "label": "orbit keeps the camera distance", "js": "Math.abs(Math.hypot(window.__c1[0]-window.__c1[3],window.__c1[1]-window.__c1[4],window.__c1[2]-window.__c1[5])-Math.hypot(window.__c0[0]-window.__c0[3],window.__c0[1]-window.__c0[4],window.__c0[2]-window.__c0[5]))", "max": 0.05 }
+      ],
+      "regions": [
+        {
+          "label": "dial is still drawn after the orbit",
+          "x0": 0.25, "y0": 0.15, "x1": 0.75, "y1": 0.85,
+          "minTexture": 0.01,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 8 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "wheel-zoom",
+      "query": "",
+      "actions": [
+        { "js": "(function(c){window.__c0=[c.x,c.y,c.z,c.tx,c.ty,c.tz]})(window.__demo.camera())" },
+        { "js": "document.querySelector('canvas').dispatchEvent(new WheelEvent('wheel',{deltaY:-240,bubbles:true,cancelable:true}))" },
+        { "js": "(function(c){window.__c1=[c.x,c.y,c.z,c.tx,c.ty,c.tz]})(window.__demo.camera())" }
+      ],
+      "probes": [
+        { "label": "wheel changes the camera distance", "js": "Math.abs(Math.hypot(window.__c1[0]-window.__c1[3],window.__c1[1]-window.__c1[4],window.__c1[2]-window.__c1[5])-Math.hypot(window.__c0[0]-window.__c0[3],window.__c0[1]-window.__c0[4],window.__c0[2]-window.__c0[5]))", "min": 0.05 },
+        { "label": "wheel keeps the orbit target fixed", "js": "Math.hypot(window.__c1[3]-window.__c0[3],window.__c1[4]-window.__c0[4],window.__c1[5]-window.__c0[5])", "max": 0.001 }
+      ],
+      "regions": [
+        {
+          "label": "dial is still drawn after the zoom",
+          "x0": 0.25, "y0": 0.15, "x1": 0.75, "y1": 0.85,
+          "minTexture": 0.01,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 8 }
+        }
+      ]
+    },
+    {
+      "name": "cam-free",
+      "query": "cam=free&pos=1.2,0.8,3.2&target=0,0.33,0",
+      "actions": [],
+      "probes": [
+        { "label": "cam=free reproduces the requested pose", "js": "(function(c){return Math.abs(c.x-1.2)+Math.abs(c.y-0.8)+Math.abs(c.z-3.2)+Math.abs(c.tx)+Math.abs(c.ty-0.33)+Math.abs(c.tz)})(window.__demo.camera())", "max": 0.01 }
+      ],
+      "regions": [
+        {
+          "label": "dial is drawn from the free pose",
+          "x0": 0.28, "y0": 0.16, "x1": 0.72, "y1": 0.84,
+          "minTexture": 0.015,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 10 }
+        }
+      ],
+      "keep": true
+    }
+  ]
+}
