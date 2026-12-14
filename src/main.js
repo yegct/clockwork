@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { createClock, minuteAngle, hourAngle } from './time.js';
 import { createDial } from './dial.js';
+import { createControls, cameraPose } from './camera.js';
 
 // ---------------------------------------------------------------------------
-// Clockwork — t002: time base, chapter ring and hands.
+// Clockwork — t003: orbit camera on top of t002's time base, chapter ring
+// and hands.
 //
 // A near-black scene carrying the open brass chapter ring with its hour
 // marks, minute track and hands, driven by the single clock in time.js:
 // the time base S0 (seconds-since-midnight at load, overridable by the URL
 // `time=` parameter) plus simulation time, with every hand angle a pure
-// function of S = S0 + t. The full test contract lives at the bottom:
-// window.__demo = { ready, frame, step(), hands(), simTime(), ... }.
+// function of S = S0 + t. The camera orbits the dial centre via
+// OrbitControls (camera.js): drag orbits, wheel zooms, and `cam=free` with
+// `pos=`/`target=` places it exactly. The full test contract lives at the
+// bottom: window.__demo = { ready, frame, step(), hands(), camera(), ... }.
 // ---------------------------------------------------------------------------
 
 const params = new URLSearchParams(location.search);
@@ -30,16 +34,17 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050506);
 
-// Camera stays at t001's fixed pose until t003's camera work; the dial is
-// sized and placed to read clearly in this default view.
 const camera = new THREE.PerspectiveCamera(
   45,
   window.innerWidth / window.innerHeight,
   0.1,
   100,
 );
-camera.position.set(1.6, 1.0, 2.6);
-camera.lookAt(0, 0.33, 0);
+
+// OrbitControls (camera.js): drag orbits, wheel zooms, deterministic state.
+// The URL pose (`cam=free&pos=…&target=…`) or the composed default view is
+// applied inside; its orientation faces the orbit target.
+const controls = createControls(camera, renderer.domElement, params);
 
 // --- lights -------------------------------------------------------------------
 
@@ -102,6 +107,7 @@ function loop() {
   // Under harness=1 nothing above moves time: the loop keeps rendering but
   // the simulation is frozen until step() is called.
   updateScene(clock.simTime);
+  controls.update(); // keeps the orbit camera settled (no damping: no drift)
   renderer.render(scene, camera);
   frameCount += 1;
   if (firstFrame) {
@@ -126,6 +132,8 @@ const demo = {
     return frameCount;
   },
   step,
+  // Current camera pose: position and orbit target, fresh plain object.
+  camera: () => cameraPose(camera, controls),
   // Simulation seconds since load.
   simTime: () => clock.simTime,
   // Time base: seconds-since-midnight at load (or the `time=` override).

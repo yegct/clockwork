@@ -33,3 +33,6 @@
 2026-12-14T21:03:16.735Z	t003	started	est=1;base=52e03bdf61fe3807459602a47a595a5cc16179a8;title=Orbit camera and viewpoint URL parameters
 2026-12-14T21:18:53.460Z	t003	phase	phase=plan;secs=937;in=30537;out=21637;exit=0;steps=17;tools=27;ctxMax=63824;compactions=0;reasoning=0.79;tps=25.1;longestStep=273;checks=2;ppTps=449;srvTps=29.7;drafted=22359;accepted=13367
 2026-12-14T21:18:53.475Z	t003	locked	sha256:38fe9082624f5f7a71da4f4595db2d343ca83eb04227dc81e1782d2a20149aa4
+2026-12-14T21:18:54.403Z	t003	attempt	n=1;base=73278e8f350188ce8cfd5b1715e16c8d95bbdfcc
+2026-12-14T21:29:55.014Z	t003	phase	phase=implement-1;secs=661;in=32623;out=15270;exit=0;steps=25;tools=36;ctxMax=59164;compactions=0;reasoning=0.7;tps=26.4;longestStep=106;firstEdit=400;checks=3;ppTps=436;srvTps=30.8;drafted=15243;accepted=9613
+2026-12-14T21:30:28.718Z	t003	attempt-ended	n=1;result=pass;secs=661;banked=0;out=scratch/checks/t003/verify-1
