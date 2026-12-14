@@ -52,3 +52,6 @@
 2026-12-14T22:55:23.174Z	t004	accepted	attempt=1;secs=2538;est=2
 2026-12-14T22:57:48.677Z	t004	phase	phase=replan;secs=145;in=26002;out=2896;exit=0;steps=7;tools=10;ctxMax=28555;compactions=0;reasoning=0.76;tps=30.7;longestStep=33;checks=0;ppTps=535;srvTps=30.9;drafted=2136;accepted=1324
 2026-12-14T22:57:48.695Z	t004	replanned	added=0;dropped=0;notes=
+2026-12-14T22:57:48.905Z	t005	started	est=2;base=ea63df1e8b161d5ea8a7af5bb6df71d947b4fa31;title=Gear geometry and the first meshing pair
+2026-12-14T23:35:45.293Z	t005	phase	phase=plan;secs=2276;in=35650;out=59743;exit=0;steps=23;tools=33;ctxMax=106642;compactions=0;reasoning=0.92;tps=27.3;longestStep=988;checks=2;ppTps=437;srvTps=27.8;drafted=65647;accepted=36642
+2026-12-14T23:35:45.309Z	t005	locked	sha256:8658fd9c97b19ca20bdc18638d346b0de4e42df31ff121f7832200843e4ad508

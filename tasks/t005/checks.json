@@ -1,0 +1,73 @@
+{
+  "views": [
+    {
+      "name": "gearmesh",
+      "query": "cam=free&pos=0.3,0.6,1.28&target=0.08,0.44,0&time=06:30",
+      "actions": [],
+      "probes": [
+        { "label": "gears() lists the 80-tooth great wheel", "js": "Object.values(window.__demo.gears()).filter((g) => g.teeth === 80).length", "min": 1 },
+        { "label": "gears() lists the 10-leaf pinion", "js": "Object.values(window.__demo.gears()).filter((g) => g.teeth === 10).length", "min": 1 },
+        { "label": "meshReport reports at least one meshing pair", "js": "window.__demo.meshReport().pairs", "min": 1 },
+        { "label": "meshReport worst misalignment is near zero", "js": "window.__demo.meshReport().worstMisalignment", "max": 0.01 }
+      ],
+      "regions": [
+        {
+          "label": "teeth interleave at the mesh point: detailed metal, not flat or empty",
+          "x0": 0.35, "y0": 0.35, "x1": 0.65, "y1": 0.65,
+          "minTexture": 1.5,
+          "meanMin": [8, 8, 8]
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "gearmesh-turned",
+      "query": "cam=free&pos=0.3,0.6,1.28&target=0.08,0.44,0&time=06:30",
+      "actions": [
+        { "js": "window.__a0 = Object.values(window.__demo.gears()).find((g) => g.teeth === 10).angle; window.__b0 = Object.values(window.__demo.gears()).find((g) => g.teeth === 80).angle;" },
+        { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 },
+        { "js": "window.__a1 = Object.values(window.__demo.gears()).find((g) => g.teeth === 10).angle; window.__b1 = Object.values(window.__demo.gears()).find((g) => g.teeth === 80).angle;" },
+        { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 },
+        { "js": "window.__a2 = Object.values(window.__demo.gears()).find((g) => g.teeth === 10).angle; window.__b2 = Object.values(window.__demo.gears()).find((g) => g.teeth === 80).angle;" }
+      ],
+      "probes": [
+        { "label": "pinion turns 8x the great wheel the other way (first 120 s)", "js": "(window.__a1 - window.__a0) + 8 * (window.__b1 - window.__b0)", "min": -0.0001, "max": 0.0001 },
+        { "label": "pinion turns 8x the great wheel the other way (next 480 s)", "js": "(window.__a2 - window.__a1) + 8 * (window.__b2 - window.__b1)", "min": -0.0001, "max": 0.0001 },
+        { "label": "the minute-arbor parts really turn over 600 s", "js": "Math.abs(window.__a1 - window.__a0)", "min": 0.8 },
+        { "label": "the great wheel really turns over 600 s", "js": "Math.abs(window.__b1 - window.__b0)", "min": 0.05 },
+        { "label": "misalignment still near-zero after 600 s", "js": "window.__demo.meshReport().worstMisalignment", "max": 0.01 },
+        { "label": "the pair is still reported after stepping", "js": "window.__demo.meshReport().pairs", "min": 1 }
+      ],
+      "regions": [
+        {
+          "label": "teeth still interleave after 1080 s of stepping: detailed metal, not flat or empty",
+          "x0": 0.35, "y0": 0.35, "x1": 0.65, "y1": 0.65,
+          "minTexture": 1.5,
+          "meanMin": [8, 8, 8]
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "gearpair-wide",
+      "query": "cam=free&pos=0.86,1.18,2.5&target=0.36,0.83,0&time=06:30",
+      "actions": [
+        { "js": "window.__a0 = Object.values(window.__demo.gears()).find((g) => g.teeth === 10).angle; window.__b0 = Object.values(window.__demo.gears()).find((g) => g.teeth === 80).angle;" },
+        { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 },
+        { "js": "window.__a1 = Object.values(window.__demo.gears()).find((g) => g.teeth === 10).angle; window.__b1 = Object.values(window.__demo.gears()).find((g) => g.teeth === 80).angle;" }
+      ],
+      "probes": [
+        { "label": "the 8:1 opposite ratio holds over 840 s", "js": "(window.__a1 - window.__a0) + 8 * (window.__b1 - window.__b0)", "min": -0.0001, "max": 0.0001 },
+        { "label": "the minute-arbor parts turn over 840 s", "js": "Math.abs(window.__a1 - window.__a0)", "min": 1 },
+        { "label": "misalignment near-zero after 840 s", "js": "window.__demo.meshReport().worstMisalignment", "max": 0.01 }
+      ],
+      "regions": [
+        {
+          "label": "the meshing pair fills the space between the two arbors",
+          "x0": 0.32, "y0": 0.3, "x1": 0.62, "y1": 0.75,
+          "minTexture": 1.5
+        }
+      ]
+    }
+  ]
+}
