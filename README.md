@@ -8,7 +8,7 @@ reviewed and replanned, task by task.
 
 ## This run
 
-- Branch `qwen4-35b/run-1`; implementation model `aillm/qwen4-35b`, every other session `aillm/qwen4-35b`; harness cc6af2f.
+- Branch `qwen4-35b/run-1`; implementation model `aillm/qwen4-35b`, every other session `aillm/qwen4-35b`; harness 54948b5.
 - **In progress** (started 2026-12-14 02:45 MDT). `run/status.md` shows where it stands. To look at the demo as it is now: `harness build && xdg-open dist/index.html`.
 
 ## How the source is put together
