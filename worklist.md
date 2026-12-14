@@ -1,26 +1,5 @@
 # Worklist
 
-## t001: Minimal page and the test contract
-
-Estimate: 1 h
-Depends on: none
-
-Stand up the demo skeleton so every later task can be checked. `src/index.html`
-template with `<!-- HARNESS:BUNDLE -->`, and `src/main.js` booting a
-WebGLRenderer (antialias, default sRGB output, shadow maps enabled), a
-near-black scene, a perspective camera, basic lighting (one directional plus
-a hemisphere fill so surfaces read), and a simple placeholder at the origin —
-a small brass cube on a dark plate — standing in for the clock. Wire the
-requestAnimationFrame loop, resize handling, and the full test contract:
-`window.__demo.ready` after the first frame, a `frame` counter, and
-`step(seconds)` that advances simulation time and updates the scene
-immediately. Under `harness=1` simulated time moves only through `step()`;
-otherwise it advances with real time. Give the placeholder a slow
-simulation-time-driven motion (turntable rotation) so `step()` has an
-observable effect. Done: the page loads within 15 s with no console errors
-and no network requests; the default view is not blank; the generic checks
-pass; stepping the simulation visibly changes the placeholder's orientation.
-
 ## t002: Time base, chapter ring and hands
 
 Estimate: 1.5 h
