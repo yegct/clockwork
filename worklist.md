@@ -1,28 +1,5 @@
 # Worklist
 
-## t002: Time base, chapter ring and hands
-
-Estimate: 1.5 h
-Depends on: t001
-
-Implement `src/time.js`: the single clock — a time base `S0` in
-seconds-since-midnight taken from the machine's local `Date` at load,
-overridable by a URL `time=HH:MM[:SS]` or plain-seconds parameter (a test
-and preview hook; there is no in-page way to set the time) — and hand angles
-as pure functions of `S = S0 + t`: minute hand one revolution per hour, hour
-hand one per twelve hours, both turning clockwise as seen from the front.
-Build the open chapter ring (brass annulus with 12 hour marks and a 60-step
-minute track) and slender hour and minute hands on separate arbors/tubes at
-their final positions — ring centre, in front of where the backplate will
-go — driven by the time base; remove the placeholder. Expose
-`__demo.hands()`, `simTime()`, `nowSeconds()`, `timeBase()`. Done: at load
-the hands show the true current time (comparable against `Date`); with
-`time=10:10` the hands hold that pose; `step(900)` turns the minute hand
-exactly a quarter revolution and the hour hand exactly one forty-eighth of
-a revolution, and `step(3600)` turns the minute hand exactly one revolution
-and the hour hand exactly one twelfth (30°); the ring and hands are clearly
-drawn in the default view.
-
 ## t003: Orbit camera and viewpoint URL parameters
 
 Estimate: 1 h
