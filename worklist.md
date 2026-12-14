@@ -1,21 +1,5 @@
 # Worklist
 
-## t003: Orbit camera and viewpoint URL parameters
-
-Estimate: 1 h
-Depends on: t002
-
-Add OrbitControls: drag orbits, wheel zooms, with sensible distance and
-polar-angle limits and no damping (deterministic camera state; set
-`controls.target` after construction, then `update()` each frame). Add URL
-parameters `cam=free` with `pos=x,y,z` and `target=x,y,z` to place the
-camera exactly, and compose a default view that frames the ring and hands.
-Expose `__demo.camera()` returning `{x, y, z, tx, ty, tz}`. Done: a drag
-action changes the camera position while the target stays; a synthetic wheel
-event changes the camera distance; `cam=free&pos=…&target=…` reproduces the
-requested pose; the default view is unchanged in content and still not
-blank.
-
 ## t004: Movement structure — backplate, frame plates, drum, cord, weight
 
 Estimate: 2 h
