@@ -6,3 +6,6 @@
 2026-12-14T09:35:55.499Z	-	paused	reason=planning
 2026-12-14T19:42:14.263Z	-	resumed	model=aillm/qwen4-35b;think=aillm/qwen4-35b;harness=54948b5
 2026-12-14T19:42:55.305Z	-	preflight	gpu=ANGLE (AMD, AMD Radeon 890M Graphics (radeonsi gfx1150 LLVM 20.1.2), OpenGL ES 3.2);text=ok;image=ok;ocSecs=5;tgTps=47.8;ppTps=533;ppTokens=981;nCtx=524288;ocOutput=64000;ocContext=300000
+2026-12-14T19:42:55.353Z	t001	started	est=1;base=b164effbdea2cc1c807bb41f29ed47da0ab11434;title=Minimal page and the test contract
+2026-12-14T19:57:55.637Z	t001	phase	phase=plan;secs=900;in=13738;out=24248;exit=0;steps=11;tools=12;ctxMax=49310;compactions=0;reasoning=0.87;tps=27.9;longestStep=564;checks=1;ppTps=480;srvTps=27.9;drafted=26916;accepted=14628
+2026-12-14T19:57:55.656Z	t001	locked	sha256:98513f9f79a767fc29a3ffeae870bf5d3c4de48afc4b18df1470b249c67e282a

@@ -1,0 +1,56 @@
+{
+  "views": [
+    {
+      "name": "default",
+      "query": "",
+      "actions": [],
+      "probes": [
+        { "label": "ready after first frame", "js": "window.__demo.ready", "equals": true },
+        { "label": "frame counter runs", "js": "window.__demo.frame", "min": 1 }
+      ],
+      "regions": [
+        {
+          "label": "placeholder stands out from the background",
+          "x0": 0.42, "y0": 0.36, "x1": 0.58, "y1": 0.64,
+          "minTexture": 0.02,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 20 }
+        }
+      ],
+      "frameTime": true,
+      "keep": true
+    },
+    {
+      "name": "step-turntable",
+      "query": "",
+      "actions": [
+        { "js": "window.__a0 = window.__demo.placeholderAngle()" },
+        { "step": 10 },
+        { "js": "window.__a1 = window.__demo.placeholderAngle()" }
+      ],
+      "probes": [
+        { "label": "step advanced the turntable", "js": "window.__a1 - window.__a0", "min": 0.2 }
+      ],
+      "regions": [
+        {
+          "label": "placeholder still drawn after stepping",
+          "x0": 0.42, "y0": 0.36, "x1": 0.58, "y1": 0.64,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 20 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "idle-frozen",
+      "query": "",
+      "actions": [
+        { "js": "window.__i0 = window.__demo.placeholderAngle(); window.__f0 = window.__demo.frame" },
+        { "wait": 700 },
+        { "js": "window.__i1 = window.__demo.placeholderAngle(); window.__f1 = window.__demo.frame" }
+      ],
+      "probes": [
+        { "label": "sim time frozen without step under harness", "js": "window.__i1 - window.__i0", "min": -0.001, "max": 0.001 },
+        { "label": "rendering continues while frozen", "js": "window.__f1 - window.__f0", "min": 1 }
+      ]
+    }
+  ]
+}
