@@ -1,24 +1,5 @@
 # Worklist
 
-## t004: Movement structure — backplate, frame plates, drum, cord, weight
-
-Estimate: 2 h
-Depends on: t003
-
-Build the movement's static skeleton per DESIGN.md: a slender dark backplate
-behind everything (shadow-receiving later), frame plates/bridges with pivot
-bosses at the future train's arbor positions (drum arbor at the top, minute
-arbor at the chapter-ring centre, third/fourth/escape arbors below, per
-approach.md §4), a few pillars, the cord drive drum on the top arbor, the
-cord running down beside the movement, and a polished brass weight (lathe
-profile with neck) hanging at rest from the cord's end. Introduce
-`src/materials.js` (brass, polished brass, darkened steel, dark plate). The
-weight's height must never change — no descent, no winding. Expose
-`__demo.weightHeight()`. Done: backplate, bridges, drum, cord and weight are
-visible in the default view; the weight reads as polished brass against the
-dark ground; `weightHeight()` is constant across steps; no console errors,
-nothing loaded from the network.
-
 ## t005: Gear geometry and the first meshing pair
 
 Estimate: 2 h
