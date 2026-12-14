@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { createClock, minuteAngle, hourAngle } from './time.js';
 import { createDial } from './dial.js';
+import { createMovement } from './movement.js';
 import { createControls, cameraPose } from './camera.js';
 
 // ---------------------------------------------------------------------------
-// Clockwork — t003: orbit camera on top of t002's time base, chapter ring
-// and hands.
+// Clockwork — t004: the movement's static skeleton (movement.js:
+// backplate, bridges, drum, cord, weight) on top of t003's orbit camera
+// and t002's time base, chapter ring and hands.
 //
 // A near-black scene carrying the open brass chapter ring with its hour
 // marks, minute track and hands, driven by the single clock in time.js:
@@ -71,10 +73,15 @@ scene.add(fill);
 const clock = createClock(params);
 
 const dial = createDial();
-// Ring centre at the camera target so the dial centres in the default view;
-// the backplate and movement will be built around it in later tasks.
+// Ring centre at the camera target so the dial centres in the default view.
 dial.group.position.set(0, 0.33, 0);
 scene.add(dial.group);
+
+// The movement's static skeleton (t004): backplate, bridges, drum, cord
+// and the weight hanging at rest beside it. Its weight height is fixed by
+// design — weightHeight() below exposes it, constant across steps.
+const movement = createMovement();
+scene.add(movement.group);
 
 // --- simulation time ----------------------------------------------------------
 
@@ -143,6 +150,9 @@ const demo = {
   // Hand angles in radians, unwrapped (magnitude grows with time); negative
   // is clockwise as seen from the front.
   hands: () => clock.hands(),
+  // Current y of the hanging weight — constant by design (no descent,
+  // no winding).
+  weightHeight: () => movement.weightHeight(),
 };
 window.__demo = demo;
 

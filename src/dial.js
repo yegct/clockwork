@@ -7,11 +7,12 @@
 // setting minutePivot.rotation.z / hourPivot.rotation.z to the pure angle
 // functions of S from time.js (negative = clockwise as seen from the front).
 //
-// The group sits in front of where the backplate will go (later tasks);
-// for now the tubes stand in the open centre, unsupported as on a real
-// movement where the plates behind carry the arbors.
+// The group sits in front of the movement's backplate (movement.js);
+// its centre is the minute arbor, where the movement's centre boss and
+// arbor stub meet the hands' tubes.
 
 import * as THREE from 'three';
+import { brass, polishedBrass, darkSteel } from './materials.js';
 
 const RING_OUTER = 0.8;
 const RING_INNER = 0.66;
@@ -27,26 +28,10 @@ const MINUTE_TUBE = { radius: 0.014, z0: RING_DEPTH / 2, z1: 0.106 };
 const HOUR_HAND_Z = 0.064;
 const MINUTE_HAND_Z = 0.112;
 
-// --- materials (no environment map yet: moderate metalness reads as metal) ---
+// Shared brass / polished brass / darkened steel come from materials.js
+// (same values as before the refactor — the dial looks unchanged).
 
-const brass = new THREE.MeshStandardMaterial({
-  color: 0xc9a24b,
-  metalness: 0.55,
-  roughness: 0.35,
-});
-
-const polishedBrass = new THREE.MeshStandardMaterial({
-  color: 0xd8b25c,
-  metalness: 0.6,
-  roughness: 0.28,
-});
-
-const darkSteel = new THREE.MeshStandardMaterial({
-  color: 0x43464d,
-  metalness: 0.55,
-  roughness: 0.5,
-});
-
+// Brighter steel just for the hands, so they read against the brass.
 const handSteel = new THREE.MeshStandardMaterial({
   color: 0x9ba1ab,
   metalness: 0.5,
