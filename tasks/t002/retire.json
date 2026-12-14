@@ -1,0 +1,11 @@
+[
+  {
+    "view": "t001-default",
+    "measure": "placeholder stands out from the background",
+    "reason": "t002 removes the placeholder cube and builds the chapter ring and hands in its place"
+  },
+  {
+    "view": "t001-step-turntable",
+    "reason": "t002 removes the placeholder turntable (placeholderAngle) this whole view measures"
+  }
+]

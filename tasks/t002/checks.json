@@ -1,0 +1,98 @@
+{
+  "views": [
+    {
+      "name": "default",
+      "query": "",
+      "actions": [],
+      "probes": [
+        { "label": "demo is ready", "js": "window.__demo.ready", "equals": true },
+        { "label": "time base matches the machine's local time", "js": "(function(){var d=new Date();var local=d.getHours()*3600+d.getMinutes()*60+d.getSeconds();return Math.abs(window.__demo.timeBase()-local)})()", "max": 10 },
+        { "label": "nowSeconds is the time base plus sim time", "js": "Math.abs(window.__demo.nowSeconds()-(window.__demo.timeBase()+window.__demo.simTime()))", "max": 0.001 },
+        { "label": "minute hand matches the time base", "js": "(function(){var S=window.__demo.nowSeconds();var m=window.__demo.hands().minute;var e=-2*Math.PI*(S%3600)/3600;return Math.abs(Math.atan2(Math.sin(m-e),Math.cos(m-e)))})()", "max": 0.05 },
+        { "label": "hour hand matches the time base", "js": "(function(){var S=window.__demo.nowSeconds();var h=window.__demo.hands().hour;var e=-2*Math.PI*(S%43200)/43200;return Math.abs(Math.atan2(Math.sin(h-e),Math.cos(h-e)))})()", "max": 0.05 }
+      ],
+      "regions": [
+        {
+          "label": "chapter ring and hands are drawn at the centre",
+          "x0": 0.30, "y0": 0.18, "x1": 0.70, "y1": 0.82,
+          "minTexture": 0.02,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 15 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "time-1010",
+      "query": "time=10:10",
+      "actions": [],
+      "probes": [
+        { "label": "time=10:10 sets the time base", "js": "Math.abs(window.__demo.timeBase()-36600)", "max": 0.5 },
+        { "label": "minute hand holds the 10-minute pose", "js": "(function(){var m=window.__demo.hands().minute;var e=-Math.PI/3;return Math.abs(Math.atan2(Math.sin(m-e),Math.cos(m-e)))})()", "max": 0.01 },
+        { "label": "hour hand holds the 10:10 pose", "js": "(function(){var h=window.__demo.hands().hour;var e=-2*Math.PI*(36600%43200)/43200;return Math.abs(Math.atan2(Math.sin(h-e),Math.cos(h-e)))})()", "max": 0.01 }
+      ],
+      "keep": true
+    },
+    {
+      "name": "step-900",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__m0=window.__demo.hands().minute;window.__h0=window.__demo.hands().hour" },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 60 },
+        { "js": "window.__m1=window.__demo.hands().minute;window.__h1=window.__demo.hands().hour" }
+      ],
+      "probes": [
+        { "label": "step(900) turns the minute hand exactly a quarter revolution", "js": "Math.abs((window.__m1-window.__m0)+Math.PI/2)", "max": 0.0001 },
+        { "label": "step(900) turns the hour hand exactly 1/48 revolution", "js": "Math.abs((window.__h1-window.__h0)+Math.PI/24)", "max": 0.0001 }
+      ]
+    },
+    {
+      "name": "step-3600",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__m0=window.__demo.hands().minute;window.__h0=window.__demo.hands().hour" },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "step": 120 },
+        { "js": "window.__m1=window.__demo.hands().minute;window.__h1=window.__demo.hands().hour" }
+      ],
+      "probes": [
+        { "label": "step(3600) turns the minute hand exactly one revolution", "js": "Math.abs((window.__m1-window.__m0)+2*Math.PI)", "max": 0.0001 },
+        { "label": "step(3600) turns the hour hand exactly 1/12 revolution", "js": "Math.abs((window.__h1-window.__h0)+Math.PI/6)", "max": 0.0001 }
+      ]
+    }
+  ]
+}
