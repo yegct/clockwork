@@ -1,15 +1,16 @@
 import * as THREE from 'three';
+import { createClock, minuteAngle, hourAngle } from './time.js';
+import { createDial } from './dial.js';
 
 // ---------------------------------------------------------------------------
-// Clockwork — t001: minimal page and the test contract.
+// Clockwork — t002: time base, chapter ring and hands.
 //
-// A near-black scene with a placeholder (a brass cube on a dark plate) at the
-// origin, slowly turntable-rotating on simulation time. The full test contract
-// lives at the bottom: window.__demo = { ready, frame, step(), ... }.
-//
-// Time model: one simulation clock `simTime` (seconds). Under harness=1 it
-// advances only through step(); otherwise it tracks the wall clock from a
-// load-time origin. Everything time-based is a pure function of simTime.
+// A near-black scene carrying the open brass chapter ring with its hour
+// marks, minute track and hands, driven by the single clock in time.js:
+// the time base S0 (seconds-since-midnight at load, overridable by the URL
+// `time=` parameter) plus simulation time, with every hand angle a pure
+// function of S = S0 + t. The full test contract lives at the bottom:
+// window.__demo = { ready, frame, step(), hands(), simTime(), ... }.
 // ---------------------------------------------------------------------------
 
 const params = new URLSearchParams(location.search);
@@ -29,6 +30,8 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050506);
 
+// Camera stays at t001's fixed pose until t003's camera work; the dial is
+// sized and placed to read clearly in this default view.
 const camera = new THREE.PerspectiveCamera(
   45,
   window.innerWidth / window.innerHeight,
@@ -40,10 +43,9 @@ camera.lookAt(0, 0.33, 0);
 
 // --- lights -------------------------------------------------------------------
 
-// One strong key light raking from the upper side; it casts the placeholder's
-// shadow onto the plate.
-const key = new THREE.DirectionalLight(0xfff1dd, 2.8);
-key.position.set(3.5, 5.0, 2.5);
+// One strong key light raking from the upper side.
+const key = new THREE.DirectionalLight(0xfff1dd, 3.8);
+key.position.set(3.5, 4.6, 3.0);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
 key.shadow.camera.near = 0.5;
@@ -59,52 +61,30 @@ scene.add(key);
 const fill = new THREE.HemisphereLight(0x8899bb, 0x332211, 0.6);
 scene.add(fill);
 
-// --- placeholder: brass cube on a dark plate ----------------------------------
+// --- clock and dial -------------------------------------------------------------
 
-// Moderate metalness: with no environment map yet (PMREM arrives later) a
-// fully metallic surface would read near-black. This reads as lit brass.
-const brass = new THREE.MeshStandardMaterial({
-  color: 0xc9a24b,
-  metalness: 0.55,
-  roughness: 0.35,
-});
+const clock = createClock(params);
 
-const plate = new THREE.Mesh(
-  new THREE.CylinderGeometry(1.4, 1.4, 0.06, 48),
-  new THREE.MeshStandardMaterial({
-    color: 0x1a1a1e,
-    metalness: 0.3,
-    roughness: 0.7,
-  }),
-);
-plate.position.y = 0; // top surface at y = 0.03
-plate.receiveShadow = true;
-scene.add(plate);
-
-const CUBE = 0.6;
-const turntable = new THREE.Group(); // rotates about y with simulation time
-const cube = new THREE.Mesh(new THREE.BoxGeometry(CUBE, CUBE, CUBE), brass);
-cube.position.y = 0.03 + CUBE / 2; // sits on the plate
-cube.castShadow = true;
-cube.receiveShadow = true;
-turntable.add(cube);
-scene.add(turntable);
+const dial = createDial();
+// Ring centre at the camera target so the dial centres in the default view;
+// the backplate and movement will be built around it in later tasks.
+dial.group.position.set(0, 0.33, 0);
+scene.add(dial.group);
 
 // --- simulation time ----------------------------------------------------------
-
-const TURN_RATE = 0.35; // turntable radians per simulation second (slow)
-let simTime = 0; // seconds; advanced by step() or by the wall clock
 
 const wallOrigin = Date.now();
 
 function updateScene(t) {
   // Pure function of t: nothing accumulates between frames.
-  turntable.rotation.y = TURN_RATE * t;
+  const S = clock.timeBase + t;
+  dial.minutePivot.rotation.z = minuteAngle(S);
+  dial.hourPivot.rotation.z = hourAngle(S);
 }
 
 function step(seconds) {
-  simTime += seconds;
-  updateScene(simTime); // transforms update immediately; rendering is next rAF
+  clock.advance(seconds);
+  updateScene(clock.simTime); // transforms update immediately; rendering is next rAF
 }
 
 // --- render loop ---------------------------------------------------------------
@@ -115,12 +95,13 @@ let frameCount = 0;
 function loop() {
   requestAnimationFrame(loop);
   if (!harnessMode) {
-    // Real-time mode: simulation time is the wall clock minus the load origin.
-    simTime = (Date.now() - wallOrigin) / 1000;
+    // Real-time mode: simulation time is the wall clock minus the load origin,
+    // so S tracks the wall clock exactly and the hands never drift.
+    clock.setSimTime((Date.now() - wallOrigin) / 1000);
   }
   // Under harness=1 nothing above moves time: the loop keeps rendering but
   // the simulation is frozen until step() is called.
-  updateScene(simTime);
+  updateScene(clock.simTime);
   renderer.render(scene, camera);
   frameCount += 1;
   if (firstFrame) {
@@ -145,10 +126,15 @@ const demo = {
     return frameCount;
   },
   step,
-  // Turntable angle in radians, unbounded (never wrapped).
-  placeholderAngle: () => TURN_RATE * simTime,
-  // Simulation seconds since load (approach.md surface; grows here as needed).
-  simTime: () => simTime,
+  // Simulation seconds since load.
+  simTime: () => clock.simTime,
+  // Time base: seconds-since-midnight at load (or the `time=` override).
+  timeBase: () => clock.timeBase,
+  // Current base seconds: S = S0 + simTime.
+  nowSeconds: () => clock.now,
+  // Hand angles in radians, unwrapped (magnitude grows with time); negative
+  // is clockwise as seen from the front.
+  hands: () => clock.hands(),
 };
 window.__demo = demo;
 

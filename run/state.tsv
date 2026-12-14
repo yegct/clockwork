@@ -22,3 +22,6 @@
 2026-12-14T20:27:27.459Z	t002	locked	sha256:6ac5900e0a95a9ef63ab51fd8dc8892778bbcf829c0a5c6de1e21bb19f7145c8
 2026-12-14T20:27:27.459Z	t002	retired	view=t001-default;measure=placeholder%20stands%20out%20from%20the%20background
 2026-12-14T20:27:27.459Z	t002	retired	view=t001-step-turntable
+2026-12-14T20:27:27.678Z	t002	attempt	n=1;base=9bbd3abea04665754aba07c85d081a442b3aa414
+2026-12-14T20:56:03.114Z	t002	phase	phase=implement-1;secs=1715;in=28579;out=45615;exit=0;steps=27;tools=39;ctxMax=86056;compactions=0;reasoning=0.81;tps=27.9;longestStep=559;firstEdit=951;checks=4;ppTps=400;srvTps=29.9;drafted=47760;accepted=29090
+2026-12-14T20:56:35.679Z	t002	attempt-ended	n=1;result=pass;secs=1715;banked=0;out=scratch/checks/t002/verify-1
