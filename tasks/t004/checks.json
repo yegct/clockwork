@@ -1,0 +1,59 @@
+{
+  "views": [
+    {
+      "name": "default",
+      "query": "",
+      "actions": [],
+      "probes": [
+        { "label": "weight hangs at a plausible height", "js": "window.__demo.weightHeight()", "min": -3, "max": 1 }
+      ],
+      "regions": [
+        {
+          "label": "drum and top bridges rise above the dial against the black ground",
+          "x0": 0.33, "y0": 0.01, "x1": 0.71, "y1": 0.17,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 3 }
+        },
+        {
+          "label": "cord and weight hang low against the black ground",
+          "x0": 0.15, "y0": 0.80, "x1": 0.90, "y1": 0.99,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 2 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "weight-still",
+      "query": "",
+      "actions": [
+        { "js": "window.__w0 = window.__demo.weightHeight(); window.__t0 = window.__demo.simTime()" },
+        { "step": 60 },
+        { "step": 60 },
+        { "js": "window.__w1 = window.__demo.weightHeight(); window.__t1 = window.__demo.simTime()" }
+      ],
+      "probes": [
+        { "label": "weight height never changes across 120 s of simulated time", "js": "Math.abs(window.__w1 - window.__w0)", "max": 0.0001 },
+        { "label": "the stepping really advanced simulated time", "js": "window.__t1 - window.__t0", "min": 119 }
+      ],
+      "regions": [
+        {
+          "label": "weight and cord still hang low after stepping",
+          "x0": 0.15, "y0": 0.80, "x1": 0.90, "y1": 0.99,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 2 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "backplate-centre",
+      "query": "time=06:30",
+      "actions": [],
+      "regions": [
+        {
+          "label": "dark backplate shows through the open ring centre",
+          "x0": 0.44, "y0": 0.32, "x1": 0.58, "y1": 0.44,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 5 }
+        }
+      ]
+    }
+  ]
+}

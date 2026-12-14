@@ -41,3 +41,6 @@
 2026-12-14T21:37:52.759Z	t003	accepted	attempt=1;secs=661;est=1
 2026-12-14T21:39:41.324Z	t003	phase	phase=replan;secs=108;in=25084;out=1763;exit=0;steps=7;tools=10;ctxMax=26615;compactions=0;reasoning=0.6;tps=30;longestStep=17;checks=0;ppTps=538;srvTps=29.7;drafted=1137;accepted=665
 2026-12-14T21:39:41.341Z	t003	replanned	added=0;dropped=0;notes=
+2026-12-14T21:39:41.517Z	t004	started	est=2;base=d3a6245a798e2e3a0a5fbc141429ab207962c6d2;title=Movement structure — backplate, frame plates, drum, cord, weight
+2026-12-14T22:06:15.222Z	t004	phase	phase=plan;secs=1594;in=32427;out=39748;exit=0;steps=20;tools=26;ctxMax=83848;compactions=0;reasoning=0.92;tps=26.2;longestStep=620;checks=3;ppTps=447;srvTps=27.4;drafted=44487;accepted=24125
+2026-12-14T22:06:15.237Z	t004	locked	sha256:0909a8380abc3c0bd73bd5f1bc93a9f0d8e64a83ceab4693885ab0ac65d6247a
