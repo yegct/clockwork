@@ -1,0 +1,63 @@
+{
+  "views": [
+    {
+      "name": "beat-lock",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "const e0 = window.__demo.escapement ? window.__demo.escapement() : {}; window.__w0 = e0.wheelAngle ?? 0; window.__t30 = e0.teeth ?? 0; window.__a0 = e0.anchorAngle ?? 999;" },
+        { "step": 0.0625 },
+        { "js": "const e1 = window.__demo.escapement ? window.__demo.escapement() : {}; window.__w1 = e1.wheelAngle ?? 0; window.__l1 = e1.locked ?? true;" },
+        { "step": 0.4375 },
+        { "js": "const e2 = window.__demo.escapement ? window.__demo.escapement() : {}; window.__w2 = e2.wheelAngle ?? 0; window.__a2 = e2.anchorAngle ?? 999; window.__l2 = e2.locked ?? true; window.__b2 = e2.beats ?? 0;" },
+        { "step": 1 },
+        { "js": "const e5 = window.__demo.escapement ? window.__demo.escapement() : {}; window.__w5 = e5.wheelAngle ?? 0; window.__b5 = e5.beats ?? 0; window.__a5 = e5.anchorAngle ?? 999; window.__p5 = e5.beatProgress ?? 0;" },
+        { "step": 0.25 },
+        { "js": "window.__w7 = window.__demo.escapement ? window.__demo.escapement().wheelAngle ?? 0 : 0;" }
+      ],
+      "probes": [
+        { "label": "the escape wheel has 30 teeth", "js": "window.__t30", "equals": 30 },
+        { "label": "the wheel is unlocked while the impulse runs", "js": "window.__l1", "equals": false },
+        { "label": "mid-impulse the wheel is part-way through its tooth", "js": "window.__w1 - window.__w0", "min": 0.005, "max": 0.22 },
+        { "label": "after the first beat the wheel has advanced exactly one tooth space", "js": "Math.abs(window.__w2 - window.__w0 - 2 * Math.PI / 30)", "max": 1e-09 },
+        { "label": "the wheel is locked between beats", "js": "window.__l2", "equals": true },
+        { "label": "one second later the beats advanced by exactly 1", "js": "window.__b5 - window.__b2", "min": 0.999, "max": 1.001 },
+        { "label": "and the wheel took exactly one more tooth space", "js": "Math.abs(window.__w5 - window.__w2 - 2 * Math.PI / 30)", "max": 1e-09 },
+        { "label": "the wheel is stationary between beats", "js": "Math.abs(window.__w7 - window.__w5)", "max": 1e-12 },
+        { "label": "beatProgress stays within 0..1", "js": "window.__p5", "min": 0, "max": 1 },
+        { "label": "the anchor rests at zero where the pendulum crosses mid-swing", "js": "Math.abs(window.__a0)", "max": 0.02 },
+        { "label": "at the half-second the anchor is at full throw", "js": "Math.abs(window.__a2)", "min": 0.08, "max": 0.3 },
+        { "label": "half a period later the anchor is at the opposite throw", "js": "Math.abs(window.__a5 + window.__a2)", "max": 0.02 }
+      ],
+      "keep": true
+    },
+    {
+      "name": "escape-close",
+      "query": "time=12:00&cam=free&pos=-0.45,-0.05,1.7&target=-0.75,-0.35,0",
+      "actions": [
+        { "js": "window.__w0 = window.__demo.escapement ? window.__demo.escapement().wheelAngle ?? 0 : 0;" },
+        { "step": 0.5 }
+      ],
+      "probes": [
+        { "label": "at the half-second the wheel is locked on its pallet", "js": "window.__demo.escapement ? window.__demo.escapement().locked : false", "equals": true },
+        { "label": "and it has taken exactly one tooth since load", "js": "Math.abs((window.__demo.escapement ? window.__demo.escapement().wheelAngle : 0) - window.__w0 - 2 * Math.PI / 30)", "max": 1e-09 }
+      ],
+      "regions": [
+        {
+          "label": "the escape wheel reads as lit toothed metal in the close view",
+          "x0": 0.36, "y0": 0.34, "x1": 0.52, "y1": 0.8,
+          "minTexture": 0.4,
+          "meanMin": [8, 6, 4],
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.1, "y1": 0.1, "by": 8 }
+        },
+        {
+          "label": "the anchor with its pallets stands above the wheel",
+          "x0": 0.2, "y0": 0.0, "x1": 0.8, "y1": 0.32,
+          "minTexture": 0.1,
+          "meanMin": [4, 4, 4],
+          "brighterThan": { "x0": 0.02, "y0": 0.45, "x1": 0.12, "y1": 0.62, "by": 3 }
+        }
+      ],
+      "keep": true
+    }
+  ]
+}

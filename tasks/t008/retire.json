@@ -1,0 +1,7 @@
+[
+  {
+    "view": "t007-pendulum-low",
+    "measure": "the polished bob hangs below the movement against the black ground",
+    "reason": "t008 mounts the 30-tooth escape wheel on the escape arbor t006 fixed at the 25-module centre distance from the fourth wheel; the wheel's size follows from the gears.js shared module (r ~ 0.43). From this camera its lit teeth cover the measure's brighterThan comparison corner (0.02,0.02)-(0.1,0.1), which was empty black ground in t007 and now reads 46.1 while the corner must be <= 13.7 for the bob region (15.7) to pass. No correct wheel size, z layer or anchor placement avoids the corner (deeper layers still cover >= 23% with bright teeth), and the region's own bob limits (meanMin, minDiff) still hold; retirement is per whole measure."
+  }
+]
