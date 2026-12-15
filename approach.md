@@ -97,8 +97,9 @@ URL parameters (all optional; documented here as the harness requires):
 - `weightHeight()` → current y of the weight (constant by design).
 - `presets()` → list of preset names; `preset(name)` → glides the camera
   to that preset (same as clicking its button), returns the target pose.
-- `sound()` → `{muted, state}` (`state` = AudioContext state);
-  `toggleSound()` → flips mute, returns the new state.
+- `sound()` → `{muted, state, ticks, tocks, volume}` (`state` = AudioContext
+  state; `ticks`/`tocks` count the sounds actually played; `volume` = the
+  master gain); `toggleSound()` → flips mute, returns the new state.
 - `lighting()` → shadow type/map size, tone mapping, exposure, environment
   intensity, background, caster/receiver counts, the fitted shadow bounds
   and the vignette overlay's state.
@@ -300,7 +301,8 @@ Plain Web Audio (no three.js Audio classes needed; non-positional):
   the wall-clock second; under `harness=1` it fires inside `step()` but is
   silent because the context is not running.
 - Speaker toggle: DOM button (+ `toggleSound()`), flips master gain 0/level
-  and the button's icon/label state; `sound()` exposes `{muted, state}`.
+  and the button's label state ("Sound: on" / "Sound: off"); `sound()`
+  exposes `{muted, state, ticks, tocks, volume}`.
 
 ## 9. Camera, presets, UI
 
