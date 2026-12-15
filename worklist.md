@@ -18,12 +18,14 @@ the pendulum is visible in the default view and in a low-angle view.
 
 ## t008: Anchor escapement with beat-locked escape wheel
 
-Estimate: 2.5 h
+Estimate: 3 h
 Depends on: t007
 
-Add the escape arbor: a 30-tooth escape wheel (asymmetric hook teeth from
-the `gears.js` generator) with its 10-leaf pinion meshing the fourth wheel,
-completing the 120:1 train, and the anchor: a shaft above the escape wheel
+Mount the escape wheel on the escape arbor — t006 already placed the arbor
+and its pivots at the exact 25-module centre distance from the fourth
+wheel — a 30-tooth escape wheel (asymmetric hook teeth from the `gears.js`
+generator) with its 10-leaf pinion meshing the fourth wheel, completing the
+120:1 train, and the anchor: a shaft above the escape wheel
 carrying two pallets that straddle the teeth, rocking with the pendulum
 (`ka·sin(π·S)`, `ka ≈ 0.15 rad`) through a crutch — a thin rod re-endpointed
 each frame between a crank pin on the anchor arbor and a pin on the

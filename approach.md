@@ -169,13 +169,22 @@ product of the three stage ratios exactly 120** (any exact factorisation,
 e.g. 6·5·4 or 10·4·3 or 8·5·3), the shared module, and the 30-tooth escape
 wheel (that count is what ties "1 tooth per beat" to the rate).
 
-**Motion work (hour hand)**: a wheel on the minute arbor (72T) drives an
-idler wheel (any size, e.g. 30T — it cancels out of the ratio, it only
-sets direction/distance) which drives a 6T pinion on the hour tube
-(coaxial with the minute arbor, hour hand on top). Two meshes ⇒ hour turns
-the same direction as minute at exactly 1/12 speed. (Option: the 72T
-motion wheel and the minute-arbor train wheel can be the same wheel if
-clearances allow.)
+**Motion work (hour hand)** — as built (t006): a compound motion. A 10T
+motion pinion on the minute arbor (the same pinion that meshes the great
+wheel) drives a 30T motion wheel on a separate motion arbor; an 8T motion
+pinion coaxial with that wheel drives a 32T hour wheel on the hour tube
+(coaxial with the minute arbor, hour hand on top). Ratio (10·8)/(30·32) =
+1/12; two external meshes ⇒ the hour turns the same direction as the minute
+at exactly 1/12 speed. (The literal 72T→idler→6T layout would speed the
+hour hand up 12×, not down 12×; the functional spec wins, so the counts
+were re-factorised.)
+
+**Built layout (t004–t006)**: all arbors sit at exact centre distances from
+the shared module m (fixed by the 80T/10T great-wheel pair): third 42m,
+fourth 30m, escape 25m from the fourth (mount pre-placed for t008), motion
+arbor 20m from the minute arbor. The backplate front is at z −0.22 and the
+drum, cord and weight hang forward of the wheel plane (z 0.10) so the weight
+clears every wheel band, the ring and the hands.
 
 ### Phase solver (why teeth never slip or overlap)
 
