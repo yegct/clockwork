@@ -1,0 +1,115 @@
+{
+  "views": [
+    {
+      "name": "sound-unlock",
+      "query": "time=12:00",
+      "actions": [
+        { "click": [0.5, 0.08] },
+        { "wait": 300 },
+        { "step": 1 },
+        { "step": 1 },
+        { "step": 1 }
+      ],
+      "probes": [
+        {
+          "label": "a synthetic click leaves the AudioContext running",
+          "js": "window.__demo.sound().state",
+          "equals": "running"
+        },
+        {
+          "label": "sound is on by default",
+          "js": "window.__demo.sound().muted",
+          "equals": false
+        },
+        {
+          "label": "the three beats fired exactly three sounds — tock on the odd beats, tick on the even",
+          "js": "(() => { const s = window.__demo.sound(); const e = window.__demo.escapement(); return s.tocks === 2 && s.ticks === 1 && e.beats === 3; })()",
+          "truthy": true
+        },
+        {
+          "label": "the master gain is modest",
+          "js": "(() => { const v = window.__demo.sound().volume; return v > 0 && v <= 0.5; })()",
+          "truthy": true
+        }
+      ],
+      "regions": [
+        {
+          "label": "the bottom UI row (preset buttons and the speaker toggle) is drawn",
+          "x0": 0.15,
+          "y0": 0.88,
+          "x1": 0.85,
+          "y1": 1.0,
+          "minTexture": 0.02,
+          "meanMin": [3, 3, 3],
+          "meanMax": [220, 220, 220]
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "sound-mute",
+      "query": "time=12:00",
+      "actions": [
+        { "click": [0.5, 0.08] },
+        { "wait": 300 },
+        { "step": 1 },
+        { "js": "(() => { window.__m0 = window.__demo.sound().muted; const b = [...document.querySelectorAll('button')].find(x => !x.dataset.preset); window.__b0 = b ? b.outerHTML : null; if (b) b.click(); return !!b; })()" },
+        { "js": "(() => { const b = [...document.querySelectorAll('button')].find(x => !x.dataset.preset); window.__b1 = b ? b.outerHTML : null; return true; })()" },
+        { "step": 1 },
+        { "step": 1 }
+      ],
+      "probes": [
+        {
+          "label": "the sound starts unmuted",
+          "js": "window.__m0",
+          "equals": false
+        },
+        {
+          "label": "clicking the speaker button mutes the sound",
+          "js": "window.__demo.sound().muted",
+          "equals": true
+        },
+        {
+          "label": "the button's rendered state shows the mute",
+          "js": "window.__b0 !== null && window.__b1 !== null && window.__b1 !== window.__b0",
+          "truthy": true
+        },
+        {
+          "label": "the one beat before muting fired a tock; the two beats while muted fired nothing",
+          "js": "(() => { const s = window.__demo.sound(); return s.tocks === 1 && s.ticks === 0; })()",
+          "truthy": true
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "sound-remute",
+      "query": "time=12:00",
+      "actions": [
+        { "click": [0.5, 0.08] },
+        { "wait": 300 },
+        { "js": "window.__r0 = window.__demo.toggleSound()" },
+        { "step": 1 },
+        { "js": "window.__r1 = window.__demo.toggleSound()" },
+        { "step": 1 }
+      ],
+      "probes": [
+        {
+          "label": "toggleSound() mutes and then unmutes, returning the new state",
+          "js": "!!window.__r0 && window.__r0.muted === true && !!window.__r1 && window.__r1.muted === false",
+          "truthy": true
+        },
+        {
+          "label": "the muted beat fired nothing; the unmuted beat fired its tick",
+          "js": "(() => { const s = window.__demo.sound(); return s.tocks === 0 && s.ticks === 1 && window.__demo.escapement().beats === 2; })()",
+          "truthy": true
+        },
+        {
+          "label": "the context keeps running through toggling",
+          "js": "window.__demo.sound().state",
+          "equals": "running"
+        }
+      ]
+    }
+  ]
+}
