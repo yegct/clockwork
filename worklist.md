@@ -1,26 +1,5 @@
 # Worklist
 
-## t005: Gear geometry and the first meshing pair
-
-Estimate: 2 h
-Depends on: t004
-
-Implement `src/gears.js`: a parametric gear/pinion profile generator
-(`THREE.Shape` point loop — root arc, flanks, tip, tooth centred on local
-angle 0 — with a centre hole and optional lightening holes, extruded), one
-shared module `m` for all wheels (pitch radius `m·N/2`, mesh centre distance
-`m·(N1+N2)/2`; arbor spacing may be adjusted to satisfy this), and the train
-phase solver: given arbor positions, tooth counts and rates, compute each
-arbor's initial angle so every meshing pair presents tooth-into-gap along
-the line of centres at `S0`; afterwards every angle is `θ0 + ω·(S − S0)` in
-float64. Use it to build the first real meshing pair on the existing arbors:
-the 80-tooth great wheel on the drum arbor meshing with the 10-leaf pinion
-on the minute arbor, brass on darkened steel arbors, turning at the exact
-8:1 ratio in opposite directions. Expose `__demo.gears()` and
-`meshReport()`. Done: in close-up the two wheels visibly interleave teeth
-with no overlap at several stepped times; their angle ratio is exactly −8
-at any two simulation times; `meshReport()` reports near-zero misalignment.
-
 ## t006: The full gear train and motion work
 
 Estimate: 2 h
