@@ -306,7 +306,7 @@ Plain Web Audio (no three.js Audio classes needed; non-positional):
 
 ## 9. Camera, presets, UI
 
-- `PerspectiveCamera` (fov ~40) + OrbitControls: drag orbits, wheel zooms
+- `PerspectiveCamera` (fov 45) + OrbitControls: drag orbits, wheel zooms
   (limits: min/max distance and polar angle so the viewer cannot get under
   the floor of the scene or inside the backplate).
 - Four preset poses `{pos, target}`: **Movement** (default composed
