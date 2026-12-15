@@ -101,3 +101,7 @@
 2026-12-15T11:37:48.030Z	t008	split	pieces=t008a,t008b;reason=2 implementation attempt(s) failed
 2026-12-15T11:37:48.030Z	t008a	added	source=split;parent=t008
 2026-12-15T11:37:48.030Z	t008b	added	source=split;parent=t008
+2026-12-15T11:37:48.216Z	t008a	started	est=1.5;base=8037b90020d37400f1b8a895602128b28e075c7c;title=Escape wheel and beat-locked wheel motion
+2026-12-15T12:00:10.674Z	t008a	phase	phase=plan;secs=1342;in=49309;out=34635;exit=0;steps=24;tools=34;ctxMax=91042;compactions=0;reasoning=0.86;tps=28.2;longestStep=462;checks=3;ppTps=452;srvTps=30.7;drafted=33520;accepted=21850
+2026-12-15T12:00:10.692Z	t008a	locked	sha256:49295f70710499669e7ecf1ee1f292e5d130449c512519fcbd2c9b41cbb240f6
+2026-12-15T12:00:10.693Z	t008a	retired	view=t007-pendulum-low;measure=the%20polished%20bob%20hangs%20below%20the%20movement%20against%20the%20black%20ground
