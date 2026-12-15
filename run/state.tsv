@@ -85,3 +85,6 @@
 2026-12-15T07:38:19.445Z	t007	accepted	attempt=1;secs=2475;est=1.5
 2026-12-15T07:40:37.921Z	t007	phase	phase=replan;secs=138;in=25853;out=2645;exit=0;steps=9;tools=12;ctxMax=28226;compactions=0;reasoning=0.58;tps=30.6;longestStep=20;checks=0;ppTps=529;srvTps=29.8;drafted=2220;accepted=1310
 2026-12-15T07:40:37.938Z	t007	replanned	added=0;dropped=0;notes=
+2026-12-15T07:40:38.119Z	t008	started	est=3;base=16770cb79157d21ed593f2dd70410869ade26fad;title=Anchor escapement with beat-locked escape wheel
+2026-12-15T08:20:17.960Z	t008	phase	phase=plan;secs=2380;in=47683;out=59555;exit=0;steps=30;tools=38;ctxMax=119007;compactions=0;reasoning=0.9;tps=26.3;longestStep=917;checks=5;ppTps=432;srvTps=28.7;drafted=63360;accepted=37740
+2026-12-15T08:20:17.977Z	t008	locked	sha256:751ccc9e214c1b553416857adca48cc486ff46eca32052d814e6c8b441aa0a1b

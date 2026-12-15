@@ -15,3 +15,5 @@ Facts about the platform learnt during this run, for future tasks.
   MeshStandardMaterial shows only a small direct-light specular and reads
   near-black; metalness ~0.55–0.6 is what makes brass read warm in a
   lights-only scene.
+- (harness) A checks.json view accepts at most 12 probes; longer state
+  sequences must be split over several views (or measured in one js action).
