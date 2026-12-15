@@ -1,0 +1,17 @@
+[
+  {
+    "view": "t004-default",
+    "measure": "drum and top bridges rise above the dial against the black ground",
+    "reason": "t012 reframes the default view so the top band above the movement is clear space by design; this measure requires the drum and bridges to be up there, which is exactly what the reframe removes"
+  },
+  {
+    "view": "t004-default",
+    "measure": "cord and weight hang low against the black ground",
+    "reason": "t012 pulls the camera back to fit the whole movement, which lifts the bob, cord and weight up in frame; this measure is pinned to the old bottom band and only passes or fails by incidental pull-back versus target-raise choices"
+  },
+  {
+    "view": "t004-weight-still",
+    "measure": "weight and cord still hang low after stepping",
+    "reason": "same reframe as above: the bottom band this measure compares against is no longer where the weight and cord hang in the default view"
+  }
+]

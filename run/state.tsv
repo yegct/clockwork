@@ -160,3 +160,9 @@
 2026-12-15T17:41:24.883Z	-	phase	phase=final-review-1;secs=1293;in=39954;out=35435;exit=0;steps=21;tools=31;ctxMax=68665;compactions=0;reasoning=0.88;tps=30;longestStep=289;checks=0;ppTps=428;srvTps=30;drafted=36750;accepted=22620
 2026-12-15T17:41:24.884Z	t012	added	source=final-review-1
 2026-12-15T17:41:24.884Z	-	final-review	round=1;result=more:1
+2026-12-15T17:41:25.150Z	t012	started	est=1;base=d4cb2a7edb985fb2911be3b7d48dff56228ffd46;title=Reframe the default Movement view to fit the whole movement
+2026-12-15T18:08:17.831Z	t012	phase	phase=plan;secs=1613;in=59174;out=40660;exit=0;steps=27;tools=38;ctxMax=105413;compactions=0;reasoning=0.86;tps=27.7;longestStep=407;checks=2;ppTps=436;srvTps=28.6;drafted=42780;accepted=24870
+2026-12-15T18:08:17.850Z	t012	locked	sha256:1bb409539132704c768892906b3b58bec0aed4a0bf5d3fb19e38651118db5ee8
+2026-12-15T18:08:17.850Z	t012	retired	view=t004-default;measure=drum%20and%20top%20bridges%20rise%20above%20the%20dial%20against%20the%20black%20ground
+2026-12-15T18:08:17.850Z	t012	retired	view=t004-default;measure=cord%20and%20weight%20hang%20low%20against%20the%20black%20ground
+2026-12-15T18:08:17.850Z	t012	retired	view=t004-weight-still;measure=weight%20and%20cord%20still%20hang%20low%20after%20stepping

@@ -1,0 +1,128 @@
+{
+  "views": [
+    {
+      "name": "reframed-default",
+      "query": "time=12:00",
+      "actions": [],
+      "probes": [
+        {
+          "label": "the camera is pulled back far enough to fit the whole movement",
+          "js": "(function(c){return Math.hypot(c.x-c.tx,c.y-c.ty,c.z-c.tz)})(window.__demo.camera())",
+          "min": 5.0,
+          "max": 9.5
+        },
+        {
+          "label": "the initial camera sits at the Movement preset pose",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('movement'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.01; })()",
+          "truthy": true
+        }
+      ],
+      "regions": [
+        {
+          "label": "clear black space above the movement: nothing cropped by the top edge",
+          "x0": 0.0,
+          "y0": 0.0,
+          "x1": 1.0,
+          "y1": 0.08,
+          "meanMax": [12, 12, 12]
+        },
+        {
+          "label": "the movement is drawn at the centre of the frame",
+          "x0": 0.35,
+          "y0": 0.25,
+          "x1": 0.65,
+          "y1": 0.75,
+          "minTexture": 0.05,
+          "meanMin": [8, 8, 8],
+          "meanMax": [250, 250, 250]
+        },
+        {
+          "label": "the left of the frame is empty ground, so the movement is centred",
+          "x0": 0.0,
+          "y0": 0.2,
+          "x1": 0.16,
+          "y1": 0.8,
+          "darkerThan": { "x0": 0.35, "y0": 0.25, "x1": 0.65, "y1": 0.75, "by": 10 }
+        },
+        {
+          "label": "the right of the frame is empty ground, so the movement is centred",
+          "x0": 0.84,
+          "y0": 0.2,
+          "x1": 1.0,
+          "y1": 0.8,
+          "darkerThan": { "x0": 0.35, "y0": 0.25, "x1": 0.65, "y1": 0.75, "by": 10 }
+        },
+        {
+          "label": "the weight and the bob still hang in the lower centre of the frame",
+          "x0": 0.35,
+          "y0": 0.55,
+          "x1": 0.7,
+          "y1": 0.92,
+          "meanMin": [6, 6, 6],
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 10 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "reframed-default-wide",
+      "query": "time=12:00",
+      "actions": [],
+      "probes": [
+        {
+          "label": "the camera is pulled back far enough to fit the whole movement",
+          "js": "(function(c){return Math.hypot(c.x-c.tx,c.y-c.ty,c.z-c.tz)})(window.__demo.camera())",
+          "min": 5.0,
+          "max": 9.5
+        }
+      ],
+      "regions": [
+        {
+          "label": "clear black space above the movement: nothing cropped by the top edge",
+          "x0": 0.0,
+          "y0": 0.0,
+          "x1": 1.0,
+          "y1": 0.08,
+          "meanMax": [12, 12, 12]
+        },
+        {
+          "label": "the movement is drawn at the centre of the frame",
+          "x0": 0.35,
+          "y0": 0.25,
+          "x1": 0.65,
+          "y1": 0.75,
+          "minTexture": 0.05,
+          "meanMin": [8, 8, 8],
+          "meanMax": [250, 250, 250]
+        },
+        {
+          "label": "the left of the frame is empty ground, so the movement is centred",
+          "x0": 0.0,
+          "y0": 0.2,
+          "x1": 0.16,
+          "y1": 0.8,
+          "darkerThan": { "x0": 0.35, "y0": 0.25, "x1": 0.65, "y1": 0.75, "by": 10 }
+        },
+        {
+          "label": "the right of the frame is empty ground, so the movement is centred",
+          "x0": 0.84,
+          "y0": 0.2,
+          "x1": 1.0,
+          "y1": 0.8,
+          "darkerThan": { "x0": 0.35, "y0": 0.25, "x1": 0.65, "y1": 0.75, "by": 10 }
+        },
+        {
+          "label": "the weight and the bob still hang in the lower centre of the frame",
+          "x0": 0.35,
+          "y0": 0.55,
+          "x1": 0.7,
+          "y1": 0.92,
+          "meanMin": [6, 6, 6],
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 10 }
+        }
+      ],
+      "frameTime": true,
+      "keep": true
+    }
+  ]
+}
