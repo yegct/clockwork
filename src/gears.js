@@ -101,7 +101,12 @@ export function crossingHoles({ count, hub, rimInner, width, phase = 0 }) {
 
 /** THREE.Shape for a gear: the toothed outline plus bore/lightening holes. */
 export function gearShape(N, m, opts = {}) {
-  const pts = gearOutline(N, m, opts);
+  return shapeFromLoop(gearOutline(N, m, opts), opts);
+}
+
+/** Shape plumbing shared by gears.js and escape-wheel.js: loop → shape with
+ *  bore, lightening holes and crossings as holes (opposite winding). */
+export function shapeFromLoop(pts, opts) {
   const shape = new THREE.Shape();
   shape.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);

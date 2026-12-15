@@ -105,3 +105,6 @@
 2026-12-15T12:00:10.674Z	t008a	phase	phase=plan;secs=1342;in=49309;out=34635;exit=0;steps=24;tools=34;ctxMax=91042;compactions=0;reasoning=0.86;tps=28.2;longestStep=462;checks=3;ppTps=452;srvTps=30.7;drafted=33520;accepted=21850
 2026-12-15T12:00:10.692Z	t008a	locked	sha256:49295f70710499669e7ecf1ee1f292e5d130449c512519fcbd2c9b41cbb240f6
 2026-12-15T12:00:10.693Z	t008a	retired	view=t007-pendulum-low;measure=the%20polished%20bob%20hangs%20below%20the%20movement%20against%20the%20black%20ground
+2026-12-15T12:00:10.918Z	t008a	attempt	n=1;base=e657fb1c35323b39fc90dfcdad3cae6ea428cebe
+2026-12-15T12:19:54.180Z	t008a	phase	phase=implement-1;secs=1183;in=58162;out=29458;exit=0;steps=27;tools=42;ctxMax=98915;compactions=0;reasoning=0.76;tps=28.3;longestStep=178;firstEdit=748;checks=3;ppTps=433;srvTps=31.4;drafted=28510;accepted=19270
+2026-12-15T12:20:45.936Z	t008a	attempt-ended	n=1;result=pass;secs=1183;banked=0;out=scratch/checks/t008a/verify-1

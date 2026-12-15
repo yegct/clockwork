@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { createClock, minuteAngle, hourAngle } from './time.js';
 import { createDial } from './dial.js';
-import { createMovement } from './movement.js';
+import { createMovement, ARBORS } from './movement.js';
 import { createPendulum } from './pendulum.js';
+import { createEscapement } from './escapement.js';
 import { createControls, cameraPose } from './camera.js';
 
 // ---------------------------------------------------------------------------
@@ -91,6 +92,18 @@ const pendulum = createPendulum();
 scene.add(pendulum.group);
 pendulum.update(clock.now); // initial pose before the first frame
 
+// The escape wheel and its beat-locked motion (t008a): the 30-tooth wheel
+// and its 10-leaf pinion on the escape arbor (the pinion completes the 120:1
+// train against the fourth wheel), turning by the beat function — one tooth
+// per whole-second crossing of S, locked between beats. The anchor and
+// pallets that lock it arrive in t008b.
+const escapement = createEscapement({
+  arbors: ARBORS,
+  train: movement.train,
+  timeBase: clock.timeBase,
+});
+scene.add(escapement.group);
+
 // --- simulation time ----------------------------------------------------------
 
 const wallOrigin = Date.now();
@@ -102,6 +115,7 @@ function updateScene(t) {
   dial.hourPivot.rotation.z = hourAngle(S);
   movement.train.update(S);
   pendulum.update(S);
+  escapement.update(S);
 }
 
 function step(seconds) {
@@ -170,6 +184,12 @@ const demo = {
   // World position {x, y, z} of the bob's centre (hangs below the
   // backplate's bottom edge, forward of the wheel plane).
   pendulumBob: () => pendulum.bobWorld(),
+  // Escapement state: {wheelAngle, teeth, beats, locked, beatProgress}.
+  // wheelAngle is the beat function's angle (unwrapped): one tooth space
+  // (2π/30) per whole-second beat, with a 0.2 s smoothstep impulse at each
+  // crossing and a lock between beats; beats counts integer beats elapsed
+  // since load; beatProgress is the fraction of the current second.
+  escapement: () => escapement.state(),
   // Per rotating part {name, teeth, angle, ratePerHour} (radians about +z,
   // unwrapped; rate in revolutions per hour, + = counter-clockwise from the
   // front) and the mesh alignment report {pairs, worstMisalignment} (fractions

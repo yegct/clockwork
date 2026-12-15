@@ -197,7 +197,10 @@ export function createMovement(timeBase) {
   // ring's front face.
   group.add(arborMount(ARBORS.minute[0], ARBORS.minute[1], 0.055, 0.03, 0.019, -0.024));
   for (const key of ['third', 'fourth', 'escape']) {
-    const stubEnd = key === 'third' ? -0.024 : key === 'fourth' ? -0.022 : -0.05;
+    // The escape stub reaches forward to carry t008a's escape wheel (z
+    // +0.045); it clears the chapter ring and the minute wheel's disc at the
+    // escape arbor's radius (1.11 from the dial centre).
+    const stubEnd = key === 'third' ? -0.024 : key === 'fourth' ? -0.022 : 0.06;
     group.add(arborMount(ARBORS[key][0], ARBORS[key][1], 0.05, 0.03, 0.016, stubEnd));
   }
   // Motion arbor: a lone pivot on the backplate (no bridge bar), carrying
