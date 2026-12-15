@@ -1,0 +1,5 @@
+Verdict: accept
+
+- All three screenshots (default, reframed-default at 16:9, reframed-default-wide at 16:10) show the complete great wheel with a clear black margin above it — no flat cropping at the top edge — and the movement roughly horizontally centred, with the pendulum bob and the hanging weight fully in frame. The scene reads as one coherent, intact movement: nothing torn, floating, missing or wrongly placed.
+- changes.md claims only the Movement preset pose changed (pulled back, target raised, zoom limits still bracketing the distance, other presets untouched), and the screenshots are consistent with that: same scene content, only the framing differs, and the 12:00 hands in the two time-parameterised views match their query strings.
+- The three retired t004 measures pinned the drum/bridges to the top band and the cord/weight to the bottom band; this task deliberately turns the top band into clear space and pulls the camera back so the weight lifts off the bottom edge. The drum, cord and weight are all still visible in the new views, so the retirements follow from the requested reframe rather than hiding a regression.
