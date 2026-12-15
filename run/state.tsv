@@ -116,3 +116,6 @@
 2026-12-15T12:30:04.018Z	t008b	started	est=1.5;base=bc2c8d2d13d9d55186b40a52dfbe8e0bde2947fe;title=Anchor, pallets and crutch
 2026-12-15T13:03:38.142Z	t008b	phase	phase=plan;secs=2014;in=54445;out=50844;exit=0;steps=25;tools=36;ctxMax=115370;compactions=0;reasoning=0.92;tps=27.1;longestStep=441;checks=2;ppTps=428;srvTps=28.2;drafted=52770;accepted=30870
 2026-12-15T13:03:38.158Z	t008b	locked	sha256:6c4b6db0f3bce45ec3ba5cc7a2ac9c4f00bd436f6201c12ce3177b3c01b021cb
+2026-12-15T13:03:38.364Z	t008b	attempt	n=1;base=affa32327d768a67a6b06fb01b3f070a3f4e2c79
+2026-12-15T13:21:29.500Z	t008b	phase	phase=implement-1;secs=1071;in=41995;out=29888;exit=0;steps=36;tools=48;ctxMax=83280;compactions=0;reasoning=0.71;tps=31.2;longestStep=180;firstEdit=292;checks=4;ppTps=415;srvTps=31.4;drafted=28660;accepted=19140
+2026-12-15T13:22:22.343Z	t008b	attempt-ended	n=1;result=pass;secs=1071;banked=0;out=scratch/checks/t008b/verify-1

@@ -21,8 +21,9 @@ export const PENDULUM_PERIOD = 2; // seconds, exactly
 
 // Suspension point: the bracket arm carries the rod here, forward of the
 // wheel plane (z 0.10, like the drum/weight), below the backplate's bottom
-// edge (y −0.62). The bob centre hangs ROD_LENGTH below it.
-const PIVOT = { x: 0, y: -0.72, z: 0.1 };
+// edge (y −0.62). The bob centre hangs ROD_LENGTH below it. Exported so the
+// escapement's crutch can hang its pin on the rod (t008b).
+export const PIVOT = { x: 0, y: -0.72, z: 0.1 };
 const ROD_LENGTH = 0.58; // pivot → bob centre
 
 // Lens bob: a biconvex lens of radius BOB_R and half-thickness BOB_T, axis

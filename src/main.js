@@ -184,11 +184,13 @@ const demo = {
   // World position {x, y, z} of the bob's centre (hangs below the
   // backplate's bottom edge, forward of the wheel plane).
   pendulumBob: () => pendulum.bobWorld(),
-  // Escapement state: {wheelAngle, teeth, beats, locked, beatProgress}.
-  // wheelAngle is the beat function's angle (unwrapped): one tooth space
-  // (2π/30) per whole-second beat, with a 0.2 s smoothstep impulse at each
-  // crossing and a lock between beats; beats counts integer beats elapsed
-  // since load; beatProgress is the fraction of the current second.
+  // Escapement state: {wheelAngle, teeth, beats, locked, beatProgress,
+  // anchorAngle}. wheelAngle is the beat function's angle (unwrapped): one
+  // tooth space (2π/30) per whole-second beat, with a 0.2 s smoothstep
+  // impulse at each crossing and a lock on the pallets between beats;
+  // beats counts integer beats elapsed since load; beatProgress is the
+  // fraction of the current second; anchorAngle is the anchor's rock,
+  // KA·sin(π·S) — in phase with the pendulum.
   escapement: () => escapement.state(),
   // Per rotating part {name, teeth, angle, ratePerHour} (radians about +z,
   // unwrapped; rate in revolutions per hour, + = counter-clockwise from the
