@@ -6,6 +6,7 @@ import { createMovement, ARBORS } from './movement.js';
 import { createPendulum } from './pendulum.js';
 import { createEscapement } from './escapement.js';
 import { createControls, cameraPose, createPresetRig } from './camera.js';
+import { createSound } from './sound.js';
 
 // ---------------------------------------------------------------------------
 // Clockwork — t004: the movement's static skeleton (movement.js:
@@ -186,6 +187,15 @@ const presetRig = createPresetRig({
   getSimTime: () => clock.simTime,
 });
 
+// --- tick-tock sound (t011) ------------------------------------------------------
+
+// Web Audio tick/tock (sound.js): the context is created or resumed on the
+// viewer's first pointerdown/keydown; until then (and whenever muted) beats
+// pass silently. The beat hook runs from updateScene below, so sounds fire
+// exactly when floor(S) increments — in step() under harness=1, within a
+// frame of the wall-clock second in real-time mode.
+const audio = createSound();
+
 // --- simulation time ----------------------------------------------------------
 
 const wallOrigin = Date.now();
@@ -198,6 +208,7 @@ function updateScene(t) {
   movement.train.update(S);
   pendulum.update(S);
   escapement.update(S);
+  audio.beat(S); // tick on even beats, tock on odd; silent until a gesture
   presetRig.update(t); // the preset glide runs on simulation time
 }
 
@@ -287,6 +298,14 @@ const demo = {
   // of a tooth pitch, 0 = tooth exactly into gap).
   gears: () => movement.train.gears(),
   meshReport: () => movement.train.meshReport(),
+  // Sound state (t011): {muted, state, ticks, tocks, volume} — state is the
+  // AudioContext's state ('none' before the first gesture creates it),
+  // ticks/tocks count the sounds actually played (silent skips don't count),
+  // volume is the master gain's current value.
+  sound: () => audio.state(),
+  // Flip the mute (the same path as the speaker button); returns the new
+  // state object.
+  toggleSound: () => audio.toggle(),
   // Lighting/mood state (t009): the shadow setup, tone mapping, environment,
   // background, shadow-caster/receiver counts, the fitted shadow camera's
   // ortho bounds and the vignette overlay's presence and styling.

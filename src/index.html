@@ -67,6 +67,9 @@
   <button type="button" data-preset="escapement">Escapement</button>
   <button type="button" data-preset="dial">Dial</button>
   <button type="button" data-preset="pendulum">Pendulum</button>
+  <!-- Speaker toggle (t011): same row, but no data-preset — sound.js owns
+       it. Its label and aria-pressed follow the mute state. -->
+  <button type="button" id="sound" aria-pressed="false">Sound: on</button>
 </div>
 <!-- HARNESS:BUNDLE -->
 </body>
