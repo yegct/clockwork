@@ -1,38 +1,5 @@
 # Worklist
 
-## t008a: Escape wheel and beat-locked wheel motion
-
-Estimate: 1.5 h
-Depends on: t007
-
-Mount the escape wheel on the escape arbor t006 already placed (the exact
-25-module centre distance from the fourth wheel — keep it there): a 30-tooth
-escape wheel with asymmetric hook teeth from the `gears.js` generator, in its
-own `src/escape-wheel.js` so `gears.js` stays under 400 lines, with its
-10-leaf pinion meshing the fourth wheel and completing the 120:1 train.
-Layer the wheel forward of the motion wheel's plane (the attempt found
-z ≈ +0.045 works; deeper layers hide the escapement from the close view).
-The wheel's rotation is the beat function, not a continuous rate: at each
-whole-second crossing of `S` it unlocks and advances exactly one tooth
-(`2π/30`) over ~0.2 s with a smoothstep impulse, then locks until the next
-crossing; its phase is keyed to the fourth wheel by the existing solver.
-Keep the fourth↔escape pair out of `meshReport()`/`gears()` — a locked wheel
-cannot track a continuously turning driver, and t006's probes must pass.
-Expose `__demo.escapement()` → `{wheelAngle, teeth, beats, locked,
-beatProgress}`. The whole working implementation is in
-`tasks/t008/attempt-1.patch` (applied cleanly in attempt 2;
-`scratch/a1.patch` is a newline-fixed copy): apply its wheel, beat-function
-and wiring part. Mounting the wheel also covers the top-left corner of the
-kept view `t007-pendulum-low`, invalidating its `brighterThan` comparison —
-the judge already ruled that measure retired (`tasks/t008/dispute-1.md`),
-and a retirement only takes effect with a locked check, so this piece's own
-checks must carry that ruling.
-
-Done: `step(1)` advances `beats` by exactly 1 and the wheel by exactly one
-tooth-space; the wheel is stationary between beats and unlocked only during
-the impulse; a close view shows it as lit toothed metal; all train mesh
-probes and t006's ratio checks still pass.
-
 ## t008b: Anchor, pallets and crutch
 
 Estimate: 1.5 h
