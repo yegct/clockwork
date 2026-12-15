@@ -1,0 +1,89 @@
+{
+  "views": [
+    {
+      "name": "silver-dial",
+      "query": "time=12:00&cam=dial",
+      "actions": [
+        { "step": 0.5 }
+      ],
+      "probes": [
+        {
+          "label": "the hands' material reads brighter than the brass ring",
+          "js": "(() => { const m = window.__demo.materials && window.__demo.materials(); if (!m) return -999; const L = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return L(m.hands.color) - L(m.brass.color); })()",
+          "min": 15
+        },
+        {
+          "label": "the hands' material is cool or neutral, not warm like brass",
+          "js": "(() => { const m = window.__demo.materials && window.__demo.materials(); if (!m) return -999; return m.hands.color[2] - m.hands.color[0]; })()",
+          "min": -10
+        },
+        {
+          "label": "the brass ring keeps its warm colour",
+          "js": "(() => { const m = window.__demo.materials && window.__demo.materials(); if (!m) return -999; return m.brass.color[0] - m.brass.color[2]; })()",
+          "min": 60
+        },
+        {
+          "label": "the hands stand out from the tubes' darkened steel",
+          "js": "(() => { const m = window.__demo.materials && window.__demo.materials(); if (!m) return -999; const L = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return L(m.hands.color) - L(m.tube.color); })()",
+          "min": 60
+        }
+      ],
+      "regions": [
+        {
+          "label": "the hand blades stand out brighter than the ring band beside them",
+          "x0": 0.478,
+          "y0": 0.18,
+          "x1": 0.522,
+          "y1": 0.52,
+          "brighterThan": { "x0": 0.66, "y0": 0.4, "x1": 0.735, "y1": 0.6, "by": 8 }
+        },
+        {
+          "label": "the ring band stays warm brass",
+          "x0": 0.66,
+          "y0": 0.4,
+          "x1": 0.735,
+          "y1": 0.6,
+          "minDiff": [[0, 2, 30]],
+          "meanMin": [10, 10, 10],
+          "meanMax": [250, 250, 250]
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "silver-close",
+      "query": "time=12:00&cam=free&pos=0,1.0,1.2&target=0,1.0,0",
+      "actions": [
+        { "step": 0.5 }
+      ],
+      "probes": [
+        {
+          "label": "the close view is of the hands' silver material",
+          "js": "(() => { const m = window.__demo.materials && window.__demo.materials(); if (!m) return -999; const L = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return L(m.hands.color) - L(m.brass.color); })()",
+          "min": 15
+        }
+      ],
+      "regions": [
+        {
+          "label": "the blade strip is drawn with detail",
+          "x0": 0.47,
+          "y0": 0.55,
+          "x1": 0.53,
+          "y1": 0.98,
+          "minTexture": 0.05,
+          "meanMin": [8, 8, 8],
+          "meanMax": [252, 252, 252]
+        },
+        {
+          "label": "the band above the blade tip stays warm brass",
+          "x0": 0.2,
+          "y0": 0.36,
+          "x1": 0.8,
+          "y1": 0.52,
+          "minDiff": [[0, 2, 30]]
+        }
+      ],
+      "keep": true
+    }
+  ]
+}
