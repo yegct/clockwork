@@ -1,0 +1,56 @@
+{
+  "views": [
+    {
+      "name": "anchor-rock",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "const e = window.__demo.escapement(); window.__a0 = e.anchorAngle; window.__w0 = e.wheelAngle; window.__p0 = window.__demo.pendulum().angle;" },
+        { "step": 0.5 },
+        { "js": "const e = window.__demo.escapement(); window.__a1 = e.anchorAngle; window.__w1 = e.wheelAngle; window.__p1 = window.__demo.pendulum().angle;" },
+        { "step": 1 },
+        { "js": "const e = window.__demo.escapement(); window.__a2 = e.anchorAngle; window.__w2 = e.wheelAngle; window.__p2 = window.__demo.pendulum().angle;" },
+        { "step": 0.5 },
+        { "js": "const e = window.__demo.escapement(); window.__a3 = e.anchorAngle; window.__w3 = e.wheelAngle;" },
+        { "step": 0.5 },
+        { "js": "window.__w4 = window.__demo.escapement().wheelAngle;" },
+        { "step": 0.25 },
+        { "js": "window.__w5 = window.__demo.escapement().wheelAngle;" }
+      ],
+      "probes": [
+        { "label": "escapement() reports an anchorAngle", "js": "typeof window.__demo.escapement().anchorAngle === 'number'", "truthy": true },
+        { "label": "the anchor rests at zero where the pendulum crosses mid-swing", "js": "Math.abs(window.__a0)", "max": 1e-06 },
+        { "label": "at the half-second the anchor is at full throw", "js": "Math.abs(window.__a1)", "min": 0.08, "max": 0.3 },
+        { "label": "the anchor rocks in phase with the pendulum", "js": "window.__a1 * window.__p1 > 0 && window.__a2 * window.__p2 > 0", "truthy": true },
+        { "label": "half a period later the anchor is at the opposite throw", "js": "Math.abs(window.__a2 + window.__a1)", "max": 1e-06 },
+        { "label": "and back to rest at the next whole second", "js": "Math.abs(window.__a3)", "max": 1e-06 },
+        { "label": "t008a's beat math is unchanged: one tooth space per beat", "js": "Math.abs(window.__w2 - window.__w1 - 2 * Math.PI / 30)", "max": 1e-09 },
+        { "label": "the wheel stands still from one impulse's end to the next beat", "js": "Math.abs(window.__w3 - window.__w2)", "max": 1e-12 },
+        { "label": "and stands still while locked between beats", "js": "Math.abs(window.__w5 - window.__w4)", "max": 1e-12 }
+      ],
+      "keep": true
+    },
+    {
+      "name": "pallet-close",
+      "query": "time=12:00&cam=free&pos=-0.45,-0.05,1.7&target=-0.75,-0.35,0",
+      "actions": [
+        { "js": "window.__w0 = window.__demo.escapement().wheelAngle;" },
+        { "step": 0.5 },
+        { "js": "window.__a1 = window.__demo.escapement().anchorAngle; window.__l1 = window.__demo.escapement().locked;" }
+      ],
+      "probes": [
+        { "label": "at the half-second the wheel is locked on its pallets", "js": "window.__l1", "equals": true },
+        { "label": "and the anchor stands at full throw over the teeth", "js": "Math.abs(window.__a1)", "min": 0.08, "max": 0.3 }
+      ],
+      "regions": [
+        {
+          "label": "the anchor with its pallets stands above the wheel",
+          "x0": 0.2, "y0": 0.0, "x1": 0.8, "y1": 0.32,
+          "minTexture": 0.1,
+          "meanMin": [4, 4, 4],
+          "brighterThan": { "x0": 0.02, "y0": 0.45, "x1": 0.12, "y1": 0.62, "by": 3 }
+        }
+      ],
+      "keep": true
+    }
+  ]
+}
