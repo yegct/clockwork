@@ -1,24 +1,5 @@
 # Worklist
 
-## t006: The full gear train and motion work
-
-Estimate: 2 h
-Depends on: t005
-
-Complete the going train per the reference table in approach.md §4 — ratios
-may be re-factorised but the product from the minute arbor to the escape
-arbor must be exactly 120 rev/h: third arbor (12-leaf pinion meshing the
-72T minute wheel, 50T wheel), fourth arbor (10-leaf pinion, 40T wheel), and
-the motion work carrying the hour hand: a 72T wheel on the minute arbor, an
-idler, and a 6-leaf pinion on the hour tube, giving the hour hand exactly
-1/12 of the minute hand's rate in the same direction. All wheels brass with
-crossings, arbors darkened steel, everything turning from the time base with
-exact integer ratios and directions alternating per mesh. Done: every
-meshing pair keeps its exact ratio and direction at any two simulation
-times and shows no slip or overlap in close-up at stepped times; the hour
-hand visibly follows the minute hand at 12:1; the default view shows a
-plausible skeleton train of meshing wheels.
-
 ## t007: The pendulum
 
 Estimate: 1.5 h
