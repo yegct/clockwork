@@ -9,15 +9,19 @@ Add the anchor: a shaft on a horizontal (z) arbor above the escape wheel
 carrying two pallets that straddle the teeth, rocking with the pendulum
 (`ka·sin(π·S)`, `ka ≈ 0.15 rad`), plus a crutch — a thin rod re-endpointed
 each frame between a crank pin on the anchor arbor and a pin on the pendulum
-rod near its suspension (`pendulum.js` exports the pivot; the attempt put
-the crutch pin 0.16 below it). Phase the lock so a tooth tip rests on a
-pallet locking face while locked: the attempt made the pallet faces arcs
-centred on the anchor arbor, ±11° wide and sunk slightly below the tip
-circle, and set the tooth phase in the wheel profile generator. Layer the
-anchor forward of the motion wheel like the wheel and extend the escape
-arbor stub forward for its cock — the attempt's `escapement.js` implements
-all of this: apply the anchor part of `tasks/t008/attempt-1.patch`. Add
-`anchorAngle` to `__demo.escapement()`.
+rod near its suspension (add the pivot export to `pendulum.js`, which t008a
+left un-exported; the attempt put the crutch pin 0.16 below it). Phase the
+lock so a tooth tip rests on a pallet locking face while locked: the attempt
+made the pallet faces arcs centred on the anchor arbor, ±11° wide and sunk
+slightly below the tip circle, and t008a already keyed the wheel's tooth
+phase to the entry-pallet angle (60°) so the pallets drop in without
+re-phasing. Layer the anchor forward of the motion wheel like the wheel and
+carry its pallet arbor on a cock. The whole working implementation is
+`tasks/t008/attempt-1.patch` (newline-fixed copy: `scratch/a1.patch`), but
+t008a rewrote `src/escapement.js`, `src/gears.js`, `src/main.js` and
+`src/movement.js`, so the patch no longer applies: port its anchor, pallet,
+crank, crutch, cock and lock-phasing code into the current `escapement.js`.
+Add `anchorAngle` to `__demo.escapement()`.
 
 Done: the anchor rests at zero where the pendulum crosses mid-swing, at full
 throw at the half-second and at the opposite throw a half-period later; a

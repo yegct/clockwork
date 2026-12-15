@@ -111,3 +111,5 @@
 2026-12-15T12:25:11.197Z	t008a	phase	phase=verdict-1;secs=264;in=16567;out=5997;exit=0;steps=8;tools=10;ctxMax=22438;compactions=0;reasoning=0.8;tps=26.5;longestStep=87;checks=0;ppTps=495;srvTps=26;drafted=5750;accepted=2690
 2026-12-15T12:25:11.197Z	t008a	verdict	n=1;result=accept
 2026-12-15T12:25:12.060Z	t008a	accepted	attempt=1;secs=1183;est=1.5
+2026-12-15T12:30:03.811Z	t008a	phase	phase=replan;secs=291;in=29000;out=7466;exit=0;steps=15;tools=20;ctxMax=35882;compactions=0;reasoning=0.71;tps=32.3;longestStep=98;checks=0;ppTps=513;srvTps=32.1;drafted=6790;accepted=4510
+2026-12-15T12:30:03.828Z	t008a	replanned	added=0;dropped=0;notes=
