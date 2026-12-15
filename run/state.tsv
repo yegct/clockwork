@@ -55,3 +55,6 @@
 2026-12-14T22:57:48.905Z	t005	started	est=2;base=ea63df1e8b161d5ea8a7af5bb6df71d947b4fa31;title=Gear geometry and the first meshing pair
 2026-12-14T23:35:45.293Z	t005	phase	phase=plan;secs=2276;in=35650;out=59743;exit=0;steps=23;tools=33;ctxMax=106642;compactions=0;reasoning=0.92;tps=27.3;longestStep=988;checks=2;ppTps=437;srvTps=27.8;drafted=65647;accepted=36642
 2026-12-14T23:35:45.309Z	t005	locked	sha256:8658fd9c97b19ca20bdc18638d346b0de4e42df31ff121f7832200843e4ad508
+2026-12-14T23:35:45.567Z	t005	attempt	n=1;base=f3a1ddce70673e01e9ac43e52ce4de106d4b71e0
+2026-12-15T00:35:54.464Z	t005	phase	phase=implement-1;secs=3609;in=43372;out=98912;exit=0;steps=40;tools=56;ctxMax=153487;compactions=0;reasoning=0.89;tps=28.4;longestStep=1340;firstEdit=2475;checks=7;ppTps=399;srvTps=29;drafted=104700;accepted=63235
+2026-12-15T00:36:29.338Z	t005	attempt-ended	n=1;result=pass;secs=3609;banked=0;out=scratch/checks/t005/verify-1

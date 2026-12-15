@@ -8,6 +8,9 @@ Facts about the platform learnt during this run, for future tasks.
 - (machine) LatheGeometry winds its surface by profile order: points bottom
   to top (increasing y) give outward normals; a top-to-bottom profile
   renders inside-out (dark hollow with a bright rim).
+- (three.js) `ExtrudeGeometry`'s bevel adds material *outside* the given
+  `depth`: with bevelEnabled the solid spans z −bevelThickness ..
+  depth + bevelThickness; centring with translate(0, 0, −depth/2) still works.
 - (machine) Without `scene.environment`, a high-metalness
   MeshStandardMaterial shows only a small direct-light specular and reads
   near-black; metalness ~0.55–0.6 is what makes brass read warm in a

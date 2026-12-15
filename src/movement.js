@@ -7,11 +7,13 @@
 // arbor, the cord running straight down beside the movement, and the
 // polished brass weight hanging at rest from the cord's end.
 //
-// Nothing here moves: the weight's height is fixed for good (no descent,
-// no winding). The wheels that will fill these arbors arrive in t005/t006.
+// Nothing here moves except the train: the weight's height is fixed for good
+// (no descent, no winding); the wheels that fill these arbors come from
+// gears.js (t005: the first meshing pair), the rest arrive in t006.
 
 import * as THREE from 'three';
 import { brass, polishedBrass, darkSteel, darkPlate } from './materials.js';
+import { createTrain } from './gears.js';
 
 // Arbor positions in world x/y (the dial group sits at (0, 0.33, 0);
 // these are absolute). Spacing is approximate — t005/t006 refine it so
@@ -127,10 +129,11 @@ function weightGeometry() {
 // --- assembly -------------------------------------------------------------------
 
 /**
- * Builds the movement skeleton. Returns { group, weightHeight } —
- * weightHeight() is the weight's world y, constant by design.
+ * Builds the movement skeleton. Returns { group, train, weightHeight } —
+ * weightHeight() is the weight's world y, constant by design; train is the
+ * gear train from gears.js (t005: the first meshing pair on these arbors).
  */
-export function createMovement() {
+export function createMovement(timeBase) {
   const group = new THREE.Group();
 
   // Backplate: slender dark plate behind everything, shadow-receiving.
@@ -210,7 +213,19 @@ export function createMovement() {
   weight.castShadow = true;
   group.add(weight);
 
-  return { group, weightHeight: () => weight.position.y };
+  // The gear train (t005): the first meshing pair on the drum and minute
+  // arbors, in the plane between backplate and chapter ring. The upper-right
+  // pillar stands inside the great wheel's disc: its angle is handed to the
+  // train so a crossing opens around it.
+  const pillar = PILLAR_POSITIONS[1];
+  const pillarAngle = Math.atan2(
+    pillar[1] - ARBORS.drum[1],
+    pillar[0] - ARBORS.drum[0],
+  );
+  const train = createTrain({ arbors: ARBORS, timeBase, pillarAngle });
+  group.add(train.group);
+
+  return { group, train, weightHeight: () => weight.position.y };
 }
 
 // The cord is a dark fibre, not metal.

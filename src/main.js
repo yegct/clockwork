@@ -80,7 +80,7 @@ scene.add(dial.group);
 // The movement's static skeleton (t004): backplate, bridges, drum, cord
 // and the weight hanging at rest beside it. Its weight height is fixed by
 // design — weightHeight() below exposes it, constant across steps.
-const movement = createMovement();
+const movement = createMovement(clock.timeBase);
 scene.add(movement.group);
 
 // --- simulation time ----------------------------------------------------------
@@ -92,6 +92,7 @@ function updateScene(t) {
   const S = clock.timeBase + t;
   dial.minutePivot.rotation.z = minuteAngle(S);
   dial.hourPivot.rotation.z = hourAngle(S);
+  movement.train.update(S);
 }
 
 function step(seconds) {
@@ -153,6 +154,12 @@ const demo = {
   // Current y of the hanging weight — constant by design (no descent,
   // no winding).
   weightHeight: () => movement.weightHeight(),
+  // Per rotating part {name, teeth, angle, ratePerHour} (radians about +z,
+  // unwrapped; rate in revolutions per hour, + = counter-clockwise from the
+  // front) and the mesh alignment report {pairs, worstMisalignment} (fractions
+  // of a tooth pitch, 0 = tooth exactly into gap).
+  gears: () => movement.train.gears(),
+  meshReport: () => movement.train.meshReport(),
 };
 window.__demo = demo;
 
