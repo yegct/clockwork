@@ -178,3 +178,5 @@
 2026-12-15T19:09:04.058Z	-	final-review	round=2;result=done
 2026-12-15T19:41:12.427Z	-	phase	phase=showcase;secs=1928;in=51820;out=33079;exit=0;steps=34;tools=45;ctxMax=96871;compactions=0;reasoning=0.89;tps=18.8;longestStep=212;checks=3;ppTps=351;srvTps=18.9;drafted=61800;accepted=37930
 2026-12-15T19:41:17.627Z	-	showcase	ok=1
+2026-12-15T19:42:49.123Z	-	cdn-build	status=verified;bytes=49880;bundledBytes=1405585;secs=2
+2026-12-15T19:42:49.124Z	-	finished	frameMs=0.72;startup=0.4;finalCheck=ok
