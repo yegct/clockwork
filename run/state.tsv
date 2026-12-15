@@ -88,3 +88,8 @@
 2026-12-15T07:40:38.119Z	t008	started	est=3;base=16770cb79157d21ed593f2dd70410869ade26fad;title=Anchor escapement with beat-locked escape wheel
 2026-12-15T08:20:17.960Z	t008	phase	phase=plan;secs=2380;in=47683;out=59555;exit=0;steps=30;tools=38;ctxMax=119007;compactions=0;reasoning=0.9;tps=26.3;longestStep=917;checks=5;ppTps=432;srvTps=28.7;drafted=63360;accepted=37740
 2026-12-15T08:20:17.977Z	t008	locked	sha256:751ccc9e214c1b553416857adca48cc486ff46eca32052d814e6c8b441aa0a1b
+2026-12-15T08:20:18.264Z	t008	attempt	n=1;base=7f92fc7c273f8a2780033a0d51060cf1dcc1d648
+2026-12-15T10:39:47.731Z	t008	phase	phase=implement-1;secs=8369;in=94383;out=207156;exit=0;steps=86;tools=101;ctxMax=253651;compactions=1;reasoning=0.86;tps=27.2;longestStep=1597;firstEdit=3298;checks=10;ppTps=387;srvTps=27.8;drafted=217070;accepted=134780
+2026-12-15T10:56:07.459Z	t008	phase	phase=dispute;secs=928;in=22845;out=24695;exit=0;steps=12;tools=17;ctxMax=53250;compactions=0;reasoning=0.89;tps=28.4;longestStep=206;checks=1;ppTps=439;srvTps=29.6;drafted=23560;accepted=14030
+2026-12-15T10:56:07.485Z	t008	dispute	n=1;decision=rejected
+2026-12-15T10:56:59.763Z	t008	attempt-ended	n=1;result=fail;secs=8369;banked=0;out=scratch/checks/t008/verify-1
