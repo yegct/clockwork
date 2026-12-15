@@ -63,3 +63,6 @@
 2026-12-15T00:46:12.181Z	t005	accepted	attempt=1;secs=3609;est=2
 2026-12-15T00:47:30.761Z	t005	phase	phase=replan;secs=78;in=17782;out=1315;exit=0;steps=6;tools=8;ctxMax=18939;compactions=0;reasoning=0.49;tps=30.5;longestStep=21;checks=0;ppTps=543;srvTps=31.4;drafted=570;accepted=358
 2026-12-15T00:47:30.777Z	t005	replanned	added=0;dropped=0;notes=
+2026-12-15T00:47:30.987Z	t006	started	est=2;base=1cf3b3476e0fac0b1e5b49c57053b6d31d89b637;title=The full gear train and motion work
+2026-12-15T01:22:56.360Z	t006	phase	phase=plan;secs=2125;in=58336;out=51637;exit=0;steps=23;tools=27;ctxMax=102317;compactions=0;reasoning=0.89;tps=26;longestStep=748;checks=3;ppTps=449;srvTps=27.4;drafted=57400;accepted=31782
+2026-12-15T01:22:56.376Z	t006	locked	sha256:c382b95adb0d3bf01b643d75bb62c0f61c2bf75121be3593df3c8b33a78f511e

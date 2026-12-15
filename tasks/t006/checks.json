@@ -1,0 +1,76 @@
+{
+  "views": [
+    {
+      "name": "train-ratios",
+      "query": "time=12:00&cam=free&pos=1.2,0.5,2.2&target=0.1,0.2,0",
+      "actions": [
+        { "js": "window.__g0 = window.__demo.gears(); window.__h0 = window.__demo.hands();" },
+        { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }
+      ],
+      "probes": [
+        { "label": "a minute-arbor part besides the 10-leaf pinion exists (minute/motion wheel)", "js": "Object.values(window.__demo.gears()).filter((g) => g.ratePerHour === -1 && g.teeth !== 10).length", "min": 1 },
+        { "label": "the third arbor runs at six times the minute rate", "js": "Object.values(window.__demo.gears()).filter((g) => Math.abs(Math.abs(g.ratePerHour) - 6) < 1e-9).length", "min": 1 },
+        { "label": "the fourth arbor runs at thirty times the minute rate", "js": "Object.values(window.__demo.gears()).filter((g) => Math.abs(Math.abs(g.ratePerHour) - 30) < 1e-9).length", "min": 1 },
+        { "label": "directions alternate: third arbor turns against the minute arbor", "js": "(() => { const G = Object.values(window.__demo.gears()); const ms = G.find((g) => g.teeth === 10 && Math.abs(g.ratePerHour) === 1).ratePerHour; return G.filter((g) => Math.abs(Math.abs(g.ratePerHour) - 6) < 1e-9).every((g) => g.ratePerHour * ms < 0); })()", "truthy": true },
+        { "label": "directions alternate: fourth arbor turns against the third", "js": "(() => { const G = Object.values(window.__demo.gears()); const ms = G.find((g) => g.teeth === 10 && Math.abs(g.ratePerHour) === 1).ratePerHour; return G.filter((g) => Math.abs(Math.abs(g.ratePerHour) - 30) < 1e-9).every((g) => g.ratePerHour * ms > 0); })()", "truthy": true },
+        { "label": "the hour tube runs at 1/12 of the minute rate, same direction", "js": "(() => { const G = Object.values(window.__demo.gears()); const ms = G.find((g) => g.teeth === 10 && Math.abs(g.ratePerHour) === 1).ratePerHour; const f = G.filter((g) => Math.abs(Math.abs(g.ratePerHour) - 1 / 12) < 1e-9); return f.length >= 1 && f.every((g) => g.ratePerHour * ms > 0); })()", "truthy": true },
+        { "label": "every part turns at exactly its declared rate from the time base over 720 s", "js": "(() => { const g1 = window.__demo.gears(); let d = 0; for (const k in window.__g0) { const e = Math.abs(g1[k].angle - (window.__g0[k].angle + window.__g0[k].ratePerHour * 2 * Math.PI * 720 / 3600)); if (e > d) d = e; } return d; })()", "max": 1e-06 },
+        { "label": "minute wheel to third pinion keeps its exact ratio over 720 s", "js": "(() => { const g1 = window.__demo.gears(); const G = Object.values(g1); const p3 = G.filter((g) => Math.abs(Math.abs(g.ratePerHour) - 6) < 1e-9).reduce((a, b) => (a.teeth <= b.teeth ? a : b)); let best = 1e9; for (const wm of G.filter((g) => g.ratePerHour === -1 && g.teeth !== 10)) { const r = Math.abs((g1[wm.name].angle - window.__g0[wm.name].angle) * wm.teeth + (g1[p3.name].angle - window.__g0[p3.name].angle) * p3.teeth); if (r < best) best = r; } return best; })()", "max": 0.0001 },
+        { "label": "third wheel to fourth pinion keeps its exact ratio over 720 s", "js": "(() => { const g1 = window.__demo.gears(); const G = Object.values(g1); const p4 = G.filter((g) => Math.abs(Math.abs(g.ratePerHour) - 30) < 1e-9).reduce((a, b) => (a.teeth <= b.teeth ? a : b)); let best = 1e9; for (const w3 of G.filter((g) => Math.abs(Math.abs(g.ratePerHour) - 6) < 1e-9)) { const r = Math.abs((g1[w3.name].angle - window.__g0[w3.name].angle) * w3.teeth + (g1[p4.name].angle - window.__g0[p4.name].angle) * p4.teeth); if (r < best) best = r; } return best; })()", "max": 0.0001 },
+        { "label": "hour hand follows the minute hand at 12:1 over 720 s", "js": "(() => { const h1 = window.__demo.hands(); return Math.abs((h1.hour - window.__h0.hour) - (h1.minute - window.__h0.minute) / 12); })()", "max": 1e-09 },
+        { "label": "meshReport covers the whole train (going train plus motion work)", "js": "window.__demo.meshReport().pairs", "min": 4 },
+        { "label": "misalignment near zero after 720 s of stepping", "js": "window.__demo.meshReport().worstMisalignment", "max": 0.02 }
+      ],
+      "regions": [
+        {
+          "label": "the train reads as lit metal against the black ground",
+          "x0": 0.35, "y0": 0.2, "x1": 0.75, "y1": 0.85,
+          "minTexture": 0.5,
+          "meanMin": [6, 6, 6],
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.1, "y1": 0.1, "by": 8 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "train-close",
+      "query": "time=12:00&cam=free&pos=0.5,0.15,1.35&target=0.16,-0.12,0",
+      "actions": [
+        { "step": 120 }, { "step": 120 }, { "step": 120 }
+      ],
+      "probes": [
+        { "label": "misalignment still near zero after stepping", "js": "window.__demo.meshReport().worstMisalignment", "max": 0.02 },
+        { "label": "the meshing pairs are still reported after stepping", "js": "window.__demo.meshReport().pairs", "min": 4 }
+      ],
+      "regions": [
+        {
+          "label": "close up: meshing wheels fill the frame with toothed metal, not flat or empty",
+          "x0": 0.3, "y0": 0.3, "x1": 0.72, "y1": 0.75,
+          "minTexture": 1.0,
+          "meanMin": [8, 8, 8]
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "dial-stepped",
+      "query": "time=11:00&cam=free&pos=0,0.33,1.7&target=0,0.33,0",
+      "actions": [
+        { "js": "window.__h0 = window.__demo.hands();" },
+        { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }
+      ],
+      "probes": [
+        { "label": "minute hand advanced exactly a fifth of a turn over 720 s", "js": "Math.abs(window.__demo.hands().minute - window.__h0.minute + 2 * Math.PI * 720 / 3600)", "max": 1e-09 },
+        { "label": "hour hand advanced exactly 1/60 of a turn over 720 s (12:1)", "js": "Math.abs(window.__demo.hands().hour - window.__h0.hour + 2 * Math.PI * 720 / 43200)", "max": 1e-09 }
+      ],
+      "regions": [
+        {
+          "label": "the dial face shows its marks and hands in detail",
+          "x0": 0.25, "y0": 0.2, "x1": 0.75, "y1": 0.8,
+          "minTexture": 0.5,
+          "meanMin": [6, 6, 6]
+        }
+      ]
+    }
+  ]
+}
