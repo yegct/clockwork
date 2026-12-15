@@ -14,12 +14,12 @@
 
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// The composed default view: a three-quarter view from the upper right,
-// a couple of world units out from the dial centre, so the ring (radius
-// 0.8 at y = 0.33) fills most of the frame and one wheel-zoom step
-// visibly changes the distance.
-export const DEFAULT_POS = [1.6, 1.0, 2.6];
-export const DEFAULT_TARGET = [0, 0.33, 0]; // the dial centre
+// The composed default view: a three-quarter view from the upper right, far
+// enough out that the whole movement reads *and* the pendulum hangs in frame
+// below it (t007: the bob must be visible here, so the pose is wider than
+// t002's dial-centred framing).
+export const DEFAULT_POS = [2.4, 1.34, 3.9];
+export const DEFAULT_TARGET = [0, 0.26, 0]; // a touch below the dial centre
 
 // Orbit limits: close enough to study the hands, far enough to see the
 // whole movement; never above the dial's top or below the scene floor.

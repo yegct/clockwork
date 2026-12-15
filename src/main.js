@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createClock, minuteAngle, hourAngle } from './time.js';
 import { createDial } from './dial.js';
 import { createMovement } from './movement.js';
+import { createPendulum } from './pendulum.js';
 import { createControls, cameraPose } from './camera.js';
 
 // ---------------------------------------------------------------------------
@@ -83,6 +84,13 @@ scene.add(dial.group);
 const movement = createMovement(clock.timeBase);
 scene.add(movement.group);
 
+// The pendulum (t007): suspension bracket under the backplate's bottom
+// edge, slender rod and polished lens bob, swinging side-to-side in the
+// x–y plane as θ = A·sin(π·S) — period exactly 2 s, one beat per second.
+const pendulum = createPendulum();
+scene.add(pendulum.group);
+pendulum.update(clock.now); // initial pose before the first frame
+
 // --- simulation time ----------------------------------------------------------
 
 const wallOrigin = Date.now();
@@ -93,6 +101,7 @@ function updateScene(t) {
   dial.minutePivot.rotation.z = minuteAngle(S);
   dial.hourPivot.rotation.z = hourAngle(S);
   movement.train.update(S);
+  pendulum.update(S);
 }
 
 function step(seconds) {
@@ -154,6 +163,13 @@ const demo = {
   // Current y of the hanging weight — constant by design (no descent,
   // no winding).
   weightHeight: () => movement.weightHeight(),
+  // Pendulum state: {angle, amplitude, period}. The swing is θ = A·sin(π·S)
+  // — a pure function of the displayed time S: period exactly 2 s, zero
+  // crossings at whole seconds, extremes at half-integers.
+  pendulum: () => pendulum.state(),
+  // World position {x, y, z} of the bob's centre (hangs below the
+  // backplate's bottom edge, forward of the wheel plane).
+  pendulumBob: () => pendulum.bobWorld(),
   // Per rotating part {name, teeth, angle, ratePerHour} (radians about +z,
   // unwrapped; rate in revolutions per hour, + = counter-clockwise from the
   // front) and the mesh alignment report {pairs, worstMisalignment} (fractions
