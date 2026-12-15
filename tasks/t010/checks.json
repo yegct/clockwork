@@ -1,0 +1,228 @@
+{
+  "views": [
+    {
+      "name": "dial-preset",
+      "query": "time=12:00&cam=dial",
+      "actions": [
+        { "step": 1.3 }
+      ],
+      "probes": [
+        {
+          "label": "cam=dial puts the camera at the dial preset pose",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('dial'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.05; })()",
+          "truthy": true
+        },
+        {
+          "label": "the dial preset aims at the chapter-ring centre",
+          "js": "(() => { const c = window.__demo.camera(); return Math.hypot(c.tx, c.ty - 0.33, c.tz) < 0.4; })()",
+          "truthy": true
+        },
+        {
+          "label": "the dial preset is square-on: camera in front of the ring on its axis",
+          "js": "(() => { const c = window.__demo.camera(); return Math.abs(c.x - c.tx) < 0.8 && c.z > c.tz + 0.3; })()",
+          "truthy": true
+        }
+      ],
+      "regions": [
+        {
+          "label": "the chapter ring, marks and hands fill the view with warm brass texture",
+          "x0": 0.3,
+          "y0": 0.25,
+          "x1": 0.7,
+          "y1": 0.75,
+          "minTexture": 0.05,
+          "minDiff": [[0, 2, 20]],
+          "meanMin": [10, 10, 10],
+          "meanMax": [250, 250, 250]
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "escapement-preset",
+      "query": "time=12:00&cam=escapement",
+      "actions": [
+        { "step": 1.3 }
+      ],
+      "probes": [
+        {
+          "label": "cam=escapement puts the camera at the escapement preset pose",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('escapement'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.05; })()",
+          "truthy": true
+        },
+        {
+          "label": "the escapement preset aims at the escape wheel and pallets",
+          "js": "(() => { const c = window.__demo.camera(); return Math.hypot(c.tx + 0.75, c.ty + 0.35, c.tz) < 0.6; })()",
+          "truthy": true
+        }
+      ],
+      "regions": [
+        {
+          "label": "escape-wheel teeth and anchor read up close as toothed brass and steel",
+          "x0": 0.3,
+          "y0": 0.25,
+          "x1": 0.75,
+          "y1": 0.8,
+          "minTexture": 0.06,
+          "meanMin": [6, 6, 6],
+          "meanMax": [245, 245, 245]
+        }
+      ]
+    },
+    {
+      "name": "pendulum-preset",
+      "query": "time=12:00&cam=pendulum",
+      "actions": [
+        { "step": 1.3 }
+      ],
+      "probes": [
+        {
+          "label": "cam=pendulum puts the camera at the pendulum preset pose",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('pendulum'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.05; })()",
+          "truthy": true
+        },
+        {
+          "label": "the pendulum preset aims at the bob",
+          "js": "(() => { const c = window.__demo.camera(); const b = window.__demo.pendulumBob(); return Math.hypot(c.tx - b.x, c.ty - b.y, c.tz - b.z) < 0.6; })()",
+          "truthy": true
+        }
+      ],
+      "regions": [
+        {
+          "label": "the polished bob stands out from the dark ground below it",
+          "x0": 0.35,
+          "y0": 0.3,
+          "x1": 0.65,
+          "y1": 0.75,
+          "brighterThan": { "x0": 0.0, "y0": 0.85, "x1": 0.12, "y1": 1.0, "by": 20 },
+          "meanMin": [6, 6, 6],
+          "meanMax": [252, 252, 252]
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "glide-mid",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__start = window.__demo.camera()" },
+        { "js": "window.__end = window.__demo.preset('dial')" },
+        { "step": 0.6 }
+      ],
+      "probes": [
+        {
+          "label": "mid-glide the camera has moved off the start pose",
+          "js": "(() => { const c = window.__demo.camera(), s = window.__start; return Math.hypot(c.x - s.x, c.y - s.y, c.z - s.z) > 0.05; })()",
+          "truthy": true
+        },
+        {
+          "label": "mid-glide position and orbit target lie between start and end",
+          "js": "(() => { const c = window.__demo.camera(), s = window.__start, e = window.__end; const inR = (v, a, b) => v >= Math.min(a, b) - 0.002 && v <= Math.max(a, b) + 0.002; return inR(c.x, s.x, e.x) && inR(c.y, s.y, e.y) && inR(c.z, s.z, e.z) && inR(c.tx, s.tx, e.tx) && inR(c.ty, s.ty, e.ty) && inR(c.tz, s.tz, e.tz); })()",
+          "truthy": true
+        },
+        {
+          "label": "mid-glide the camera has not yet reached the dial pose",
+          "js": "(() => { const c = window.__demo.camera(), e = window.__end; return Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z, c.tx - e.tx, c.ty - e.ty, c.tz - e.tz) > 0.05; })()",
+          "truthy": true
+        }
+      ]
+    },
+    {
+      "name": "key-preset",
+      "query": "time=12:00",
+      "actions": [
+        { "press": "Digit4" },
+        { "step": 1.3 }
+      ],
+      "probes": [
+        {
+          "label": "Digit4 glides the camera to the pendulum preset pose",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('pendulum'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.05; })()",
+          "truthy": true
+        },
+        {
+          "label": "and frames the bob from a low angle",
+          "js": "(() => { const c = window.__demo.camera(); const b = window.__demo.pendulumBob(); return Math.hypot(c.tx - b.x, c.ty - b.y, c.tz - b.z) < 0.6 && c.y < b.y + 0.25; })()",
+          "truthy": true
+        }
+      ]
+    },
+    {
+      "name": "button-preset",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__start = window.__demo.camera()" },
+        { "js": "(() => { const b = [...document.querySelectorAll('button')].find(x => /dial/i.test(x.textContent)); if (!b) return false; b.click(); return true; })()" },
+        { "step": 1.3 }
+      ],
+      "probes": [
+        {
+          "label": "the dial button sits on top and takes the pointer at its centre",
+          "js": "(() => { const b = [...document.querySelectorAll('button')].find(x => /dial/i.test(x.textContent)); if (!b) return false; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === b || b.contains(e)); })()",
+          "truthy": true
+        },
+        {
+          "label": "clicking the button glided the camera off the default view",
+          "js": "(() => { const c = window.__demo.camera(), s = window.__start; return Math.hypot(c.x - s.x, c.y - s.y, c.z - s.z) > 0.05; })()",
+          "truthy": true
+        },
+        {
+          "label": "and arrived at the dial preset pose",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('dial'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.05; })()",
+          "truthy": true
+        }
+      ]
+    },
+    {
+      "name": "dblclick-reset",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__demo.preset('escapement')" },
+        { "step": 1.3 },
+        { "js": "window.__atEsc = window.__demo.camera()" },
+        { "js": "(() => { const c = document.querySelector('canvas'); if (!c) return false; const o = { bubbles: true, cancelable: true, view: window, clientX: Math.round(window.innerWidth / 2), clientY: Math.round(window.innerHeight * 0.45) }; c.dispatchEvent(new MouseEvent('click', Object.assign({ detail: 1 }, o))); c.dispatchEvent(new MouseEvent('click', Object.assign({ detail: 2 }, o))); c.dispatchEvent(new MouseEvent('dblclick', Object.assign({ detail: 2 }, o))); return true; })()" },
+        { "step": 1.3 }
+      ],
+      "probes": [
+        {
+          "label": "the setup really reached the escapement preset",
+          "js": "(() => { const c = window.__atEsc; const p = window.__demo.preset('escapement'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.05; })()",
+          "truthy": true
+        },
+        {
+          "label": "double-click glides back to the default Movement view",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('movement'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) < 0.05; })()",
+          "truthy": true
+        }
+      ]
+    },
+    {
+      "name": "drag-cancel",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__demo.preset('dial')" },
+        { "step": 0.5 },
+        { "js": "window.__mid = window.__demo.camera()" },
+        { "drag": [[0.5, 0.5], [0.68, 0.42]] },
+        { "step": 1.3 }
+      ],
+      "probes": [
+        {
+          "label": "the glide was still in flight when the drag started",
+          "js": "(() => { const c = window.__mid; const p = window.__demo.preset('dial'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) > 0.25; })()",
+          "truthy": true
+        },
+        {
+          "label": "the drag cancelled the glide: the camera never reached the dial pose",
+          "js": "(() => { const c = window.__demo.camera(); const p = window.__demo.preset('dial'); return !!p && Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z, c.tx - p.tx, c.ty - p.ty, c.tz - p.tz) > 0.25; })()",
+          "truthy": true
+        },
+        {
+          "label": "and the drag itself orbited the camera away from the mid-glide pose",
+          "js": "(() => { const c = window.__demo.camera(), m = window.__mid; return Math.hypot(c.x - m.x, c.y - m.y, c.z - m.z) > 0.05; })()",
+          "truthy": true
+        }
+      ]
+    }
+  ]
+}

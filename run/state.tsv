@@ -135,3 +135,6 @@
 2026-12-15T15:08:52.846Z	t009	accepted	attempt=1;secs=2534;est=1.5
 2026-12-15T15:12:20.740Z	t009	phase	phase=replan;secs=207;in=27188;out=4925;exit=0;steps=10;tools=16;ctxMax=31721;compactions=0;reasoning=0.64;tps=32.3;longestStep=87;checks=0;ppTps=531;srvTps=32.1;drafted=4110;accepted=2700
 2026-12-15T15:12:20.762Z	t009	replanned	added=0;dropped=0;notes=
+2026-12-15T15:12:20.982Z	t010	started	est=1.5;base=2b28ae476b4e4dd54a998646c4993e5a9ef45a8a;title=Preset viewpoints, glide and double-click reset
+2026-12-15T15:42:33.097Z	t010	phase	phase=plan;secs=1812;in=38116;out=47505;exit=0;steps=22;tools=28;ctxMax=97245;compactions=0;reasoning=0.89;tps=27.6;longestStep=813;checks=1;ppTps=436;srvTps=27.6;drafted=52910;accepted=29030
+2026-12-15T15:42:33.115Z	t010	locked	sha256:08fb40c51c34238d7d0f80a2d328b02fe0dd0b11c0fbb1c4f60032c0b69e6581
