@@ -20,3 +20,6 @@ Facts about the platform learnt during this run, for future tasks.
 - (harness) A task's retire.json is applied only when that task's checks
   are locked; a retirement written after the lock (e.g. from a later
   dispute ruling) has no effect until a re-lock.
+- (harness) A background `harness check` launched with an explicit timeout
+  parameter was SIGTERM'd after ~1 s and emptied the previous run's shots
+  dir; relaunching it in the background without a timeout parameter works.

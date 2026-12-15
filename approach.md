@@ -86,9 +86,10 @@ URL parameters (all optional; documented here as the harness requires):
   time).
 - `pendulum()` → `{angle, amplitude, period}` (period is exactly 2 s);
   `pendulumBob()` → world `{x, y, z}` of the bob centre.
-- `escapement()` → `{wheelAngle, teeth, beats, locked, beatProgress}`
-  (`beatProgress` 0..1 through the current beat; `locked` true outside the
-  impulse window; `beats` = integer beats elapsed).
+- `escapement()` → `{wheelAngle, teeth, beats, locked, beatProgress,
+  anchorAngle}` (`beatProgress` 0..1 through the current beat; `locked` true
+  outside the impulse window; `beats` = integer beats elapsed; `anchorAngle`
+  = the anchor's current rock, rad).
 - `gears()` → per-rotating-part `{name, teeth, angle, ratePerHour}` for
   every wheel and pinion; `meshReport()` → `{pairs, worstMisalignment}`
   computed from the current angles (tooth-into-gap alignment error per
