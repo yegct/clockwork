@@ -97,3 +97,7 @@
 2026-12-15T11:22:20.236Z	t008	phase	phase=implement-2;secs=1520;in=44910;out=36611;exit=0;steps=38;tools=47;ctxMax=93139;compactions=0;reasoning=0.91;tps=26.1;longestStep=254;checks=3;ppTps=424;srvTps=28.1;drafted=39360;accepted=22640
 2026-12-15T11:22:20.237Z	t008	off-limits	phase=implement-2;count=1;what=git history beyond this run
 2026-12-15T11:23:12.104Z	t008	attempt-ended	n=2;result=fail;secs=1520;banked=0;out=scratch/checks/t008/verify-2
+2026-12-15T11:37:48.015Z	t008	phase	phase=split;secs=875;in=26184;out=25585;exit=0;steps=17;tools=27;ctxMax=62965;compactions=0;reasoning=0.81;tps=31.4;longestStep=320;checks=0;ppTps=474;srvTps=31.4;drafted=24720;accepted=16560
+2026-12-15T11:37:48.030Z	t008	split	pieces=t008a,t008b;reason=2 implementation attempt(s) failed
+2026-12-15T11:37:48.030Z	t008a	added	source=split;parent=t008
+2026-12-15T11:37:48.030Z	t008b	added	source=split;parent=t008

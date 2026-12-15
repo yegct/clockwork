@@ -17,3 +17,6 @@ Facts about the platform learnt during this run, for future tasks.
   lights-only scene.
 - (harness) A checks.json view accepts at most 12 probes; longer state
   sequences must be split over several views (or measured in one js action).
+- (harness) A task's retire.json is applied only when that task's checks
+  are locked; a retirement written after the lock (e.g. from a later
+  dispute ruling) has no effect until a re-lock.

@@ -1,33 +1,67 @@
 # Worklist
 
-## t008: Anchor escapement with beat-locked escape wheel
+## t008a: Escape wheel and beat-locked wheel motion
 
-Estimate: 3 h
+Estimate: 1.5 h
 Depends on: t007
 
-Mount the escape wheel on the escape arbor — t006 already placed the arbor
-and its pivots at the exact 25-module centre distance from the fourth
-wheel — a 30-tooth escape wheel (asymmetric hook teeth from the `gears.js`
-generator) with its 10-leaf pinion meshing the fourth wheel, completing the
-120:1 train, and the anchor: a shaft above the escape wheel
+Mount the escape wheel on the escape arbor t006 already placed (the exact
+25-module centre distance from the fourth wheel — keep it there): a 30-tooth
+escape wheel with asymmetric hook teeth from the `gears.js` generator, in its
+own `src/escape-wheel.js` so `gears.js` stays under 400 lines, with its
+10-leaf pinion meshing the fourth wheel and completing the 120:1 train.
+Layer the wheel forward of the motion wheel's plane (the attempt found
+z ≈ +0.045 works; deeper layers hide the escapement from the close view).
+The wheel's rotation is the beat function, not a continuous rate: at each
+whole-second crossing of `S` it unlocks and advances exactly one tooth
+(`2π/30`) over ~0.2 s with a smoothstep impulse, then locks until the next
+crossing; its phase is keyed to the fourth wheel by the existing solver.
+Keep the fourth↔escape pair out of `meshReport()`/`gears()` — a locked wheel
+cannot track a continuously turning driver, and t006's probes must pass.
+Expose `__demo.escapement()` → `{wheelAngle, teeth, beats, locked,
+beatProgress}`. The whole working implementation is in
+`tasks/t008/attempt-1.patch` (applied cleanly in attempt 2;
+`scratch/a1.patch` is a newline-fixed copy): apply its wheel, beat-function
+and wiring part. Mounting the wheel also covers the top-left corner of the
+kept view `t007-pendulum-low`, invalidating its `brighterThan` comparison —
+the judge already ruled that measure retired (`tasks/t008/dispute-1.md`),
+and a retirement only takes effect with a locked check, so this piece's own
+checks must carry that ruling.
+
+Done: `step(1)` advances `beats` by exactly 1 and the wheel by exactly one
+tooth-space; the wheel is stationary between beats and unlocked only during
+the impulse; a close view shows it as lit toothed metal; all train mesh
+probes and t006's ratio checks still pass.
+
+## t008b: Anchor, pallets and crutch
+
+Estimate: 1.5 h
+Depends on: t008a
+
+Add the anchor: a shaft on a horizontal (z) arbor above the escape wheel
 carrying two pallets that straddle the teeth, rocking with the pendulum
-(`ka·sin(π·S)`, `ka ≈ 0.15 rad`) through a crutch — a thin rod re-endpointed
-each frame between a crank pin on the anchor arbor and a pin on the
-pendulum rod. Implement the beat-locked escape motion: at each whole-second
-crossing of `S` the wheel unlocks, advances exactly one tooth
-(`2π/30`) over ~0.2 s with a smoothstep impulse, then locks on the opposite
-pallet until the next crossing; phase the lock so a tooth tip rests on a
-pallet face while locked. Expose `__demo.escapement()` returning
-`{wheelAngle, teeth, beats, locked, beatProgress}`. Done: `step(1)`
-advances `beats` by exactly 1 and the wheel by exactly one tooth-space; the
-wheel is stationary between beats; the anchor rocks in phase with the
-pendulum; a close view shows pallets engaging the teeth with a visible
-impulse each beat; all train mesh probes still pass.
+(`ka·sin(π·S)`, `ka ≈ 0.15 rad`), plus a crutch — a thin rod re-endpointed
+each frame between a crank pin on the anchor arbor and a pin on the pendulum
+rod near its suspension (`pendulum.js` exports the pivot; the attempt put
+the crutch pin 0.16 below it). Phase the lock so a tooth tip rests on a
+pallet locking face while locked: the attempt made the pallet faces arcs
+centred on the anchor arbor, ±11° wide and sunk slightly below the tip
+circle, and set the tooth phase in the wheel profile generator. Layer the
+anchor forward of the motion wheel like the wheel and extend the escape
+arbor stub forward for its cock — the attempt's `escapement.js` implements
+all of this: apply the anchor part of `tasks/t008/attempt-1.patch`. Add
+`anchorAngle` to `__demo.escapement()`.
+
+Done: the anchor rests at zero where the pendulum crosses mid-swing, at full
+throw at the half-second and at the opposite throw a half-period later; a
+close view shows the pallets engaging the teeth with a visible impulse each
+beat; t008a's beat-lock math is unchanged and t007's pendulum views still
+pass.
 
 ## t009: Lighting, shadows, vignette and mood
 
 Estimate: 1.5 h
-Depends on: t008
+Depends on: t008b
 
 Give the scene its final look per DESIGN.md: near-black background; one
 strong directional key light raking across the movement from the upper side,
