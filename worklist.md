@@ -1,21 +1,5 @@
 # Worklist
 
-## t007: The pendulum
-
-Estimate: 1.5 h
-Depends on: t006
-
-Hang the pendulum below the movement: a suspension bracket under the
-backplate, a slender rod, and a polished lens-shaped bob (lathe biconvex
-profile or squashed sphere), swinging side-to-side in the x–y plane (the
-plane the escapement will occupy) with `θ = A·sin(π·S)`, amplitude
-≈ 0.07 rad — a period of exactly 2 s, one beat per second, zero crossings
-at whole-second `S` and extremes at half-integers. Expose
-`__demo.pendulum()` returning `{angle, amplitude, period}`. Done: the bob
-angle at `S` and `S + 2` is identical to float precision (period exactly
-2 s); the amplitude is stable over time; the bob reads as polished brass;
-the pendulum is visible in the default view and in a low-angle view.
-
 ## t008: Anchor escapement with beat-locked escape wheel
 
 Estimate: 3 h
