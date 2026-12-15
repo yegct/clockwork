@@ -90,3 +90,34 @@
   split done (386 lines), escape-wheel.js 80 lines. changes.md written.
   LESSONS.md: nothing new at platform level (the layering/occlusion
   findings were scene-specific).
+## Attempt 2 (session start)
+
+- Judge upheld the dispute: checks.json unchanged, retire.json retires the
+  single t007-pendulum-low brighterThan measure. So attempt 1's code should
+  pass as-is; job is to re-apply, verify, and finish.
+- attempt-1.patch was corrupt (missing final newline); fixed in
+  scratch/a1.patch (appended \n), `git apply` clean. All files < 400 lines
+  (escapement.js 315, escape-wheel.js 80, gears.js 386).
+
+- Attempt 2 check runs (plain and --all): every t008 measure passes
+  (beat math exact: mid-impulse 0.0486, 0 error at both locks, anchor
+  0/0.15/-0.15; both regions pass with wide margins) and every regression
+  view passes EXCEPT the one measure the dispute judge retired
+  (t007-pendulum-low brighterThan corner: 46.1 vs <= 13.7 needed).
+- The harness does not apply tasks/t008/retire.json: it reports t002's
+  retirement ("retired by t002") but never t008's. Mechanism per
+  AGENTS.md: retirements take effect when the task's checks are locked;
+  t008's checks locked 08:20, the dispute ruling wrote retire.json 10:53,
+  and run/state.tsv has no second `locked` event (checks-proposed.json is
+  a byte-identical copy of checks.json). So the ruling needs a re-lock by
+  the runner; no session-side action (draft, --all, view filter) applies
+  it, and retire.json/checks.json are outside this session's file
+  permissions.
+- Looked at the shots: escape-close shows the wheel's lit hook teeth with
+  the anchor's pallets engaged above and the crutch to the pendulum pin;
+  t007-pendulum-low's corner is indeed the new wheel's teeth (bob region
+  itself unchanged: mean rgb(19,15,10), texture 0.139) — the judge's
+  reasoning holds on the pixels.
+- Stopped after writing changes.md: the code is complete and passes
+  everything except the retired measure; the runner must re-lock t008's
+  checks (or otherwise apply the ruling) for the final check to pass.

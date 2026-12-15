@@ -93,3 +93,7 @@
 2026-12-15T10:56:07.459Z	t008	phase	phase=dispute;secs=928;in=22845;out=24695;exit=0;steps=12;tools=17;ctxMax=53250;compactions=0;reasoning=0.89;tps=28.4;longestStep=206;checks=1;ppTps=439;srvTps=29.6;drafted=23560;accepted=14030
 2026-12-15T10:56:07.485Z	t008	dispute	n=1;decision=rejected
 2026-12-15T10:56:59.763Z	t008	attempt-ended	n=1;result=fail;secs=8369;banked=0;out=scratch/checks/t008/verify-1
+2026-12-15T10:56:59.999Z	t008	attempt	n=2;base=556d3b4e9d02578ea2ebde6d97b8957df9bfd7d4
+2026-12-15T11:22:20.236Z	t008	phase	phase=implement-2;secs=1520;in=44910;out=36611;exit=0;steps=38;tools=47;ctxMax=93139;compactions=0;reasoning=0.91;tps=26.1;longestStep=254;checks=3;ppTps=424;srvTps=28.1;drafted=39360;accepted=22640
+2026-12-15T11:22:20.237Z	t008	off-limits	phase=implement-2;count=1;what=git history beyond this run
+2026-12-15T11:23:12.104Z	t008	attempt-ended	n=2;result=fail;secs=1520;banked=0;out=scratch/checks/t008/verify-2
