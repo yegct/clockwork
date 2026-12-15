@@ -99,6 +99,9 @@ URL parameters (all optional; documented here as the harness requires):
   to that preset (same as clicking its button), returns the target pose.
 - `sound()` → `{muted, state}` (`state` = AudioContext state);
   `toggleSound()` → flips mute, returns the new state.
+- `lighting()` → shadow type/map size, tone mapping, exposure, environment
+  intensity, background, caster/receiver counts, the fitted shadow bounds
+  and the vignette overlay's state.
 
 ## 3. The time model (the heart of correctness)
 
@@ -246,7 +249,8 @@ solver against its pinion, then the beat function (Section 5) steps it.
 - Materials: brass `MeshStandardMaterial` (colour ≈ 0xC9A24B, metalness
   ~0.85, roughness ~0.35); polished brass (bob, weight) metalness 1.0,
   roughness ~0.12; darkened steel arbors (≈0x3A3D42, metalness 0.9,
-  roughness 0.45); backplate near-black (≈0x141416, roughness 0.8).
+  roughness 0.45); backplate near-black (≈0x303034 as built in t009 — at
+  0x141416 the gear shadows could not be read — roughness 0.8).
   **Metals need an environment**: `RoomEnvironment` via `PMREMGenerator`
   assigned to `scene.environment`, with `scene.environmentIntensity`
   dialled low (~0.3–0.5) for the dark workshop mood (both exist in r187).
@@ -261,15 +265,17 @@ solver against its pinion, then the beat function (Section 5) steps it.
   `pointer-events: none`. It sits above tone mapping, costs nothing, and
   shows in screenshots.
 - **One strong key light**: DirectionalLight raking across the movement
-  from the upper side (e.g. position (−7, 3, 4) aimed at the movement),
-  intensity ~2.5–3.5, `castShadow` with `PCFShadowMap` (the only type that
-  works here; "crisp" comes from a tight shadow camera fitted to the
-  movement and 2048² map), bias tuned to avoid acne on the backplate.
+  from the upper side (as built in t009: position (3.5, 4.6, 3.0) aimed at
+  the movement), intensity 4.6, `castShadow` with `PCFShadowMap` (the only
+  type that works here; "crisp" comes from the shadow camera being fitted
+  tightly to the clock at boot — `fitShadowCamera` projects each mesh's own
+  world-bbox corners into the light's view space, ~2.3 × 4.2 — plus the
+  2048² map), bias tuned to avoid acne on the backplate.
   Wheels/anchor/pendulum cast; backplate and bridges receive — the result
   is the gear-shaped shadows the design asks for.
-- Low fill: HemisphereLight ~0.3–0.5 intensity (cool sky / warm ground) so
-  shadow sides read without killing the mood; the environment map adds a
-  little specular life.
+- Low fill: HemisphereLight 0.3 intensity (cool sky / warm ground) so
+  shadow sides read without killing the mood; metals take nothing from it,
+  so the brass warmth is untouched; the environment map adds specular life.
 - `renderer.toneMapping = ACESFilmicToneMapping`, exposure ~1.0–1.2
   (profile: ACES deepens the shadows — right for this mood); remember the
   background colour is **not** tone mapped (profile), so pick it as the
