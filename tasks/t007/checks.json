@@ -1,0 +1,56 @@
+{
+  "views": [
+    {
+      "name": "pendulum-beat",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__p0 = window.__demo.pendulum(); window.__a0 = window.__p0.angle; window.__amp0 = window.__p0.amplitude;" },
+        { "step": 0.5 },
+        { "js": "window.__a1 = window.__demo.pendulum().angle;" },
+        { "step": 0.5 },
+        { "js": "window.__a2 = window.__demo.pendulum().angle;" },
+        { "step": 1.5 },
+        { "js": "window.__a3 = window.__demo.pendulum().angle;" },
+        { "step": 2 },
+        { "js": "window.__a4 = window.__demo.pendulum().angle;" },
+        { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 120 }, { "step": 115.5 },
+        { "step": 0.5 },
+        { "js": "window.__a5 = window.__demo.pendulum().angle; window.__amp1 = window.__demo.pendulum().amplitude; window.__bob = window.__demo.pendulumBob ? window.__demo.pendulumBob() : { y: 999, z: 999 };" }
+      ],
+      "probes": [
+        { "label": "bob is at mid-swing (zero angle) at a whole-second S", "js": "Math.abs(window.__a0)", "max": 1e-06 },
+        { "label": "bob reaches full amplitude at the half-second", "js": "Math.abs(window.__a1)", "min": 0.04, "max": 0.12 },
+        { "label": "bob is back at zero at the next whole second", "js": "Math.abs(window.__a2)", "max": 1e-06 },
+        { "label": "bob is at an extreme again at the next half-second", "js": "Math.abs(window.__a3)", "min": 0.04, "max": 0.12 },
+        { "label": "angle two seconds later is identical: period exactly 2 s", "js": "Math.abs(window.__a4 - window.__a3)", "max": 1e-09 },
+        { "label": "reported period is 2 s", "js": "Math.abs(window.__p0.period - 2)", "max": 1e-09 },
+        { "label": "reported amplitude is about 0.07 rad", "js": "window.__amp0", "min": 0.04, "max": 0.12 },
+        { "label": "amplitude is stable after 600 s of stepping", "js": "Math.abs(window.__amp1 - window.__amp0)", "max": 1e-09 },
+        { "label": "swing amplitude is unchanged after 600 s", "js": "Math.abs(window.__a5)", "min": 0.04, "max": 0.12 },
+        { "label": "the bob hangs below the backplate's bottom edge", "js": "window.__bob.y", "max": -0.6 },
+        { "label": "the pendulum sits in the movement's plane, where the escapement will be", "js": "Math.abs(window.__bob.z)", "max": 0.35 }
+      ],
+      "keep": true
+    },
+    {
+      "name": "pendulum-low",
+      "query": "time=12:00&cam=free&pos=0.25,-1.4,1.7&target=0,-1.2,0",
+      "actions": [],
+      "probes": [
+        { "label": "pendulum reports its steady swing at the low view", "js": "window.__demo.pendulum().period", "min": 1.9, "max": 2.1 },
+        { "label": "the bob is at mid-swing (centred) in this view", "js": "Math.abs(window.__demo.pendulum().angle)", "max": 1e-06 }
+      ],
+      "regions": [
+        {
+          "label": "the polished bob hangs below the movement against the black ground",
+          "x0": 0.3, "y0": 0.5, "x1": 0.7, "y1": 0.95,
+          "meanMin": [6, 6, 6],
+          "minDiff": [[0, 2, 2]],
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.1, "y1": 0.1, "by": 2 }
+        }
+      ],
+      "frameTime": true,
+      "keep": true
+    }
+  ]
+}
