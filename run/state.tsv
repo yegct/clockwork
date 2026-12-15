@@ -166,3 +166,6 @@
 2026-12-15T18:08:17.850Z	t012	retired	view=t004-default;measure=drum%20and%20top%20bridges%20rise%20above%20the%20dial%20against%20the%20black%20ground
 2026-12-15T18:08:17.850Z	t012	retired	view=t004-default;measure=cord%20and%20weight%20hang%20low%20against%20the%20black%20ground
 2026-12-15T18:08:17.850Z	t012	retired	view=t004-weight-still;measure=weight%20and%20cord%20still%20hang%20low%20after%20stepping
+2026-12-15T18:08:18.087Z	t012	attempt	n=1;base=042b74f21965490a1c7010708ff9f92ea8830674
+2026-12-15T18:28:58.701Z	t012	phase	phase=implement-1;secs=1241;in=56858;out=29065;exit=0;steps=22;tools=32;ctxMax=97310;compactions=0;reasoning=0.85;tps=26.4;longestStep=355;firstEdit=845;checks=4;ppTps=428;srvTps=31.4;drafted=28820;accepted=18870
+2026-12-15T18:30:27.676Z	t012	attempt-ended	n=1;result=pass;secs=1241;banked=0;out=scratch/checks/t012/verify-1

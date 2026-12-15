@@ -18,11 +18,14 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // The composed default view: a three-quarter view from the upper right, far
-// enough out that the whole movement reads *and* the pendulum hangs in frame
-// below it (t007: the bob must be visible here, so the pose is wider than
-// t002's dial-centred framing).
-export const DEFAULT_POS = [2.4, 1.34, 3.9];
-export const DEFAULT_TARGET = [0, 0.26, 0]; // a touch below the dial centre
+// enough out that the *whole* movement reads — the great wheel's tip circle
+// (top at y ≈ 2.43) with clear space above it, the train below, and the bob
+// and weight hanging in frame (t012: the fit is vertical, so one distance
+// serves both 16:9 and 16:10). The target sits at the movement's visual
+// centre (between the dial and the great wheel/third-wheel mass, mid-height
+// of the whole train plus pendulum) so the composition centres in frame.
+export const DEFAULT_POS = [3.67, 1.97, 5.48];
+export const DEFAULT_TARGET = [0.3, 0.45, 0];
 
 // Orbit limits: close enough to study the hands, far enough to see the
 // whole movement; never above the dial's top or below the scene floor.
