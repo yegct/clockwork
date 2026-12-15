@@ -1,0 +1,177 @@
+{
+  "views": [
+    {
+      "name": "mood-default",
+      "query": "time=12:00",
+      "actions": [
+        {
+          "step": 0.5
+        }
+      ],
+      "probes": [
+        {
+          "label": "shadows use PCFShadowMap",
+          "js": "window.__demo.lighting().shadowType",
+          "equals": 1
+        },
+        {
+          "label": "the key light's shadow map is 2048 squared",
+          "js": "window.__demo.lighting().shadowMapSize",
+          "equals": 2048
+        },
+        {
+          "label": "tone mapping is ACESFilmic",
+          "js": "window.__demo.lighting().toneMapping",
+          "equals": 4
+        },
+        {
+          "label": "exposure is tuned into a usable range",
+          "js": "window.__demo.lighting().exposure",
+          "min": 0.7,
+          "max": 1.6
+        },
+        {
+          "label": "the environment map is present at a low intensity",
+          "js": "window.__demo.lighting().environmentIntensity",
+          "min": 0.05,
+          "max": 1.2
+        },
+        {
+          "label": "the background is near-black",
+          "js": "window.__demo.lighting().background.every(v => v <= 16)",
+          "truthy": true
+        },
+        {
+          "label": "the wheels cast shadows and the plate receives them",
+          "js": "window.__demo.lighting().casters && window.__demo.lighting().receivers",
+          "truthy": true
+        },
+        {
+          "label": "a radial-gradient vignette overlay sits above the canvas without pointer events",
+          "js": "const v = window.__demo.lighting().vignette; v.present && v.pointerEvents === 'none' && v.gradient",
+          "truthy": true
+        }
+      ],
+      "regions": [
+        {
+          "label": "the brass reads warm, not grey or white",
+          "x0": 0.44,
+          "y0": 0.3,
+          "x1": 0.6,
+          "y1": 0.55,
+          "minDiff": [
+            [
+              0,
+              2,
+              30
+            ]
+          ],
+          "meanMax": [
+            252,
+            252,
+            252
+          ]
+        },
+        {
+          "label": "the top-left corner vignettes toward black",
+          "x0": 0.0,
+          "y0": 0.0,
+          "x1": 0.12,
+          "y1": 0.15,
+          "meanMax": [
+            26,
+            26,
+            26
+          ]
+        },
+        {
+          "label": "the bottom-right corner vignettes toward black",
+          "x0": 0.88,
+          "y0": 0.85,
+          "x1": 1.0,
+          "y1": 1.0,
+          "meanMax": [
+            26,
+            26,
+            26
+          ]
+        }
+      ],
+      "frameTime": true,
+      "keep": true
+    },
+    {
+      "name": "plate-shadow-close",
+      "query": "time=12:00&cam=free&pos=0.35,1.15,1.15&target=-0.25,0.75,-0.2",
+      "actions": [
+        {
+          "step": 0.5
+        }
+      ],
+      "probes": [
+        {
+          "label": "the close view still runs the shadow-casting key light",
+          "js": "window.__demo.lighting().casters",
+          "truthy": true
+        },
+        {
+          "label": "the shadow camera is fitted tightly to the movement",
+          "js": "const b = window.__demo.lighting().shadowCamera; (b.right - b.left) <= 4.5 && (b.top - b.bottom) <= 4.5",
+          "truthy": true
+        }
+      ],
+      "regions": [
+        {
+          "label": "the backplate reads as lit dark plate up close",
+          "x0": 0.84,
+          "y0": 0.5,
+          "x1": 0.95,
+          "y1": 0.68,
+          "meanMin": [
+            10,
+            10,
+            10
+          ],
+          "meanMax": [
+            220,
+            220,
+            220
+          ]
+        },
+        {
+          "label": "gear-shadow area on the backplate is darker than lit backplate",
+          "x0": 0.7,
+          "y0": 0.47,
+          "x1": 0.82,
+          "y1": 0.65,
+          "darkerThan": {
+            "x0": 0.84,
+            "y0": 0.5,
+            "x1": 0.95,
+            "y1": 0.68,
+            "by": 8
+          }
+        },
+        {
+          "label": "gear-shaped shadow edges break up the backplate up close",
+          "x0": 0.6,
+          "y0": 0.05,
+          "x1": 0.78,
+          "y1": 0.3,
+          "minTexture": 0.2,
+          "meanMin": [
+            4,
+            4,
+            4
+          ],
+          "meanMax": [
+            240,
+            240,
+            240
+          ]
+        }
+      ],
+      "keep": true
+    }
+  ]
+}
