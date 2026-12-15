@@ -28,9 +28,11 @@ Modules in `src/` (each well under 400 lines):
 - `movement.js` — assembles the movement: backplate, frame plates/bridges,
   pillars, drum + cord + weight, chapter ring + marks + hands, motion work,
   and the wheel train from `gears.js`.
-- `escapement.js` — escape wheel mounting, anchor (pallets + crutch),
-  pendulum (suspension, rod, lens bob), and the beat-locked escape-wheel
-  motion (Section 5).
+- `pendulum.js` — the pendulum: suspension bracket, rod, lens bob
+  (built in t007).
+- `escapement.js` — escape wheel mounting, anchor (pallets + crutch) and
+  the beat-locked escape-wheel motion (Section 5); the crutch links to the
+  pendulum rod in `pendulum.js`.
 - `camera.js` — OrbitControls, the four preset poses, the glide animation,
   double-click reset, keyboard shortcuts.
 - `sound.js` — Web Audio tick/tock synthesis, first-gesture unlock, mute.
@@ -82,7 +84,8 @@ URL parameters (all optional; documented here as the harness requires):
   is counter-clockwise as seen from the front (+z), so the clock hands,
   which turn clockwise, have negative angles whose magnitude grows with
   time).
-- `pendulum()` → `{angle, amplitude, period}` (period is exactly 2 s).
+- `pendulum()` → `{angle, amplitude, period}` (period is exactly 2 s);
+  `pendulumBob()` → world `{x, y, z}` of the bob centre.
 - `escapement()` → `{wheelAngle, teeth, beats, locked, beatProgress}`
   (`beatProgress` 0..1 through the current beat; `locked` true outside the
   impulse window; `beats` = integer beats elapsed).
