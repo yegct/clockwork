@@ -61,3 +61,5 @@
 2026-12-15T00:46:11.231Z	t005	phase	phase=verdict-1;secs=581;in=15826;out=15798;exit=0;steps=6;tools=7;ctxMax=31449;compactions=0;reasoning=0.9;tps=29;longestStep=440;checks=0;ppTps=515;srvTps=29;drafted=14520;accepted=8068
 2026-12-15T00:46:11.232Z	t005	verdict	n=1;result=accept
 2026-12-15T00:46:12.181Z	t005	accepted	attempt=1;secs=3609;est=2
+2026-12-15T00:47:30.761Z	t005	phase	phase=replan;secs=78;in=17782;out=1315;exit=0;steps=6;tools=8;ctxMax=18939;compactions=0;reasoning=0.49;tps=30.5;longestStep=21;checks=0;ppTps=543;srvTps=31.4;drafted=570;accepted=358
+2026-12-15T00:47:30.777Z	t005	replanned	added=0;dropped=0;notes=
