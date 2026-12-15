@@ -1,23 +1,5 @@
 # Worklist
 
-## t009: Lighting, shadows, vignette and mood
-
-Estimate: 1.5 h
-Depends on: t008b
-
-Give the scene its final look per DESIGN.md: near-black background; one
-strong directional key light raking across the movement from the upper side,
-casting `PCFShadowMap` shadows from a 2048² map with a shadow camera fitted
-tightly to the movement, so the backplate shows crisp gear-shaped shadows
-from the wheels; low hemisphere fill plus a `RoomEnvironment` PMREM at low
-`environmentIntensity` so the brass reads warm instead of black; ACESFilmic
-tone mapping with tuned exposure; a deep vignette from a DOM radial-gradient
-overlay above the canvas (`pointer-events: none`). Done: gear-shaped shadow
-areas on the backplate measure darker than lit backplate areas in the
-default view; brass reads as warm brass and nothing is blown out to white;
-the screen edges vignette toward black; the median frame time at
-1920×1200 stays under 16.7 ms.
-
 ## t010: Preset viewpoints, glide and double-click reset
 
 Estimate: 1.5 h
