@@ -5,7 +5,7 @@ import { createDial } from './dial.js';
 import { createMovement, ARBORS } from './movement.js';
 import { createPendulum } from './pendulum.js';
 import { createEscapement } from './escapement.js';
-import { createControls, cameraPose } from './camera.js';
+import { createControls, cameraPose, createPresetRig } from './camera.js';
 
 // ---------------------------------------------------------------------------
 // Clockwork — t004: the movement's static skeleton (movement.js:
@@ -172,6 +172,20 @@ scene.add(escapement.group);
 // every group is in the scene (t009: crisp gear shadows on the backplate).
 fitShadowCamera(key, scene);
 
+// --- preset viewpoints and the glide (t010) --------------------------------------
+
+// The four curated poses, reachable from the DOM buttons, Digit1..4,
+// `__demo.preset(name)` and the canvas double-click. Selecting one glides the
+// camera position and orbit target over 1.2 s of *simulation* time (smoothstep
+// easing); the glide is advanced from `updateScene` so `step()` completes it
+// deterministically under `harness=1`, and any orbit drag cancels it.
+const presetRig = createPresetRig({
+  camera,
+  controls,
+  dom: renderer.domElement,
+  getSimTime: () => clock.simTime,
+});
+
 // --- simulation time ----------------------------------------------------------
 
 const wallOrigin = Date.now();
@@ -184,6 +198,7 @@ function updateScene(t) {
   movement.train.update(S);
   pendulum.update(S);
   escapement.update(S);
+  presetRig.update(t); // the preset glide runs on simulation time
 }
 
 function step(seconds) {
@@ -233,6 +248,12 @@ const demo = {
   step,
   // Current camera pose: position and orbit target, fresh plain object.
   camera: () => cameraPose(camera, controls),
+  // Preset viewpoints (t010): the names in selection order, and
+  // preset(name) — select one (same as its button / Digit key): glides the
+  // camera over 1.2 s of simulation time and returns the target pose
+  // {x, y, z, tx, ty, tz}, or null for an unknown name.
+  presets: () => presetRig.presets(),
+  preset: (name) => presetRig.preset(name),
   // Simulation seconds since load.
   simTime: () => clock.simTime,
   // Time base: seconds-since-midnight at load (or the `time=` override).

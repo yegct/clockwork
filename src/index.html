@@ -27,10 +27,47 @@
       rgba(0, 0, 0, 0.55) 100%
     );
   }
+  /* Preset buttons (t010): a compact dark row bottom-centre — the kept
+     views measure the corners, so both stay clear. The container takes no
+     pointer events (drags in the gaps still orbit); the buttons themselves
+     do, and since they are not inside the canvas, their events never reach
+     OrbitControls. */
+  #presets {
+    position: fixed;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+    pointer-events: none;
+  }
+  #presets button {
+    pointer-events: auto;
+    background: rgba(17, 17, 20, 0.82);
+    color: #9a9aa2;
+    border: 1px solid rgba(130, 130, 140, 0.28);
+    border-radius: 4px;
+    font: 11px/1.5 system-ui, sans-serif;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  #presets button:hover {
+    color: #d9d9df;
+    border-color: rgba(170, 170, 180, 0.45);
+  }
 </style>
 </head>
 <body>
 <div id="vignette"></div>
+<div id="presets">
+  <button type="button" data-preset="movement">Movement</button>
+  <button type="button" data-preset="escapement">Escapement</button>
+  <button type="button" data-preset="dial">Dial</button>
+  <button type="button" data-preset="pendulum">Pendulum</button>
+</div>
 <!-- HARNESS:BUNDLE -->
 </body>
 </html>
