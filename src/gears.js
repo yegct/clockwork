@@ -1,10 +1,10 @@
-// gears.js — parametric gear geometry and the train's phase solver (t005).
+// gears.js — parametric gear geometry, the full train and its phase solver.
 //
 // One shared module `m` sizes every wheel: pitch radius m·N/2, and any meshing
 // pair's centre distance is exactly m·(N1+N2)/2. Gear outlines are THREE.Shape
 // point loops (root arc → flank → tip → flank, one tooth centred on local
-// angle 0) with a centre bore and optional lightening holes, extruded without
-// bevel (a bevel self-intersects at tooth tips).
+// angle 0) with a centre bore and optional lightening holes, extruded with a
+// small bevel so the key light catches every tooth.
 //
 // The phase solver keeps every mesh tooth-into-gap: with the circular pitch
 // π·m shared, the arc phases sA = rA·(θA − φAB) and sB = rB·(θB − φBA) satisfy
@@ -12,21 +12,22 @@
 // derivative rA·ωA + rB·ωB vanishes for ωB = −ωA·NA/NB). The solver picks the
 // driven wheel's initial angle from that invariant; angles are then pure
 // functions of S, θ(S) = θ0 + ω·(S − S0), in float64, so meshing never slips.
+// Parts fixed together on one arbor (wheel + pinion) share a phase.
 //
-// t005 builds the first real pair on the existing arbors: the 80-tooth great
-// wheel on the drum arbor meshing with the 10-leaf pinion on the minute arbor,
-// brass on the darkened-steel arbors, at the exact 8:1 opposite ratio.
+// t006 builds the whole going train and the motion work on the arbors from
+// layoutArbors: great wheel 80T → minute pinion 10T (8:1), minute wheel 72T →
+// third pinion 12T (6:1), third wheel 50T → fourth pinion 10T (5:1), and the
+// motion work minute pinion 10T → motion wheel 30T, motion pinion 8T → hour
+// wheel 32T ((10·8)/(30·32) = 1/12, two meshes ⇒ same direction as the
+// minute arbor). Rates in rev/h, + = counter-clockwise seen from the front:
+// great wheel +1/8, minute arbor −1, motion arbor +1/3, hour −1/12, third +6,
+// fourth −30.
 
 import * as THREE from 'three';
-import { brass } from './materials.js';
+import { brass, darkSteel } from './materials.js';
 
 const TWO_PI = Math.PI * 2;
 const SECONDS_PER_HOUR = 3600;
-
-// --- the pair of the first train stage (approach.md §4) ----------------------
-
-const GREAT = { name: 'greatWheel', teeth: 80, ratePerHour: 1 / 8 };
-const PINION = { name: 'minutePinion', teeth: 10, ratePerHour: -1 };
 
 // --- profile -----------------------------------------------------------------
 
@@ -176,91 +177,204 @@ export function meshError(thetaA, thetaB, teethA, teethB, m, phiAB) {
 // --- the train ------------------------------------------------------------------
 
 /**
- * Builds the first meshing pair on the given arbor positions: the great wheel
- * on `arbors.drum`, the pinion on `arbors.minute`. Returns { group, update,
- * gears, meshReport } — update(S) sets the angles from the displayed time
- * S = S0 + t (θ = θ0 + ω·(S − S0), float64), gears() and meshReport() read the
- * same state for the test contract.
+ * Arbor positions in world x/y. The module follows from the great-wheel pair
+ * (80T on the drum arbor, 10T on the minute arbor: centre distance 45m); the
+ * other arbors then sit at exact centre distances from their drivers — third
+ * at 42m (72T+12T), fourth at 30m (50T+10T), escape at 25m (40T+10T, the
+ * wheel arrives in t008) and the motion arbor at 20m (10T+30T = 8T+32T, the
+ * one centre distance both motion-work meshes share). Angles are a layout
+ * choice: the train sweeps down the right and bottom of the movement, the
+ * motion arbor sits left of the minute arbor.
  */
-export function createTrain({ arbors, timeBase, zBack = -0.052, pillarAngle = 0 }) {
-  const [dx, dy] = arbors.drum;
-  const [mx, my] = arbors.minute;
-  // Shared module: the centre distance is exactly m·(N1+N2)/2.
-  const centreDist = Math.hypot(mx - dx, my - dy);
-  const m = (2 * centreDist) / (GREAT.teeth + PINION.teeth);
-  const phi = Math.atan2(my - dy, mx - dx); // line of centres, drum → minute
+export function layoutArbors(drum, minute) {
+  const m =
+    (2 * Math.hypot(minute[0] - drum[0], minute[1] - drum[1])) / (80 + 10);
+  const step = (from, dist, deg) => [
+    from[0] + dist * Math.cos((deg * Math.PI) / 180),
+    from[1] + dist * Math.sin((deg * Math.PI) / 180),
+  ];
+  const third = step(minute, 42 * m, -50);
+  const fourth = step(third, 30 * m, 180);
+  return {
+    drum,
+    minute,
+    third,
+    fourth,
+    escape: step(fourth, 25 * m, 175),
+    motion: step(minute, 20 * m, -168),
+    module: m,
+  };
+}
 
-  const omegaG = (GREAT.ratePerHour * TWO_PI) / SECONDS_PER_HOUR;
-  const omegaP = (PINION.ratePerHour * TWO_PI) / SECONDS_PER_HOUR;
-  const theta0G = 0; // the great wheel's phase is free (nothing drives it yet)
-  const theta0P = solveDrivenAngle(theta0G, GREAT.teeth, PINION.teeth, m, phi);
+// Part table, in gears() insertion order (t005's views find the minute pinion
+// as the first 10-tooth entry). `keyed` parts are fixed to another part's
+// arbor and share its phase; `driver` parts are mesh-driven and their phase is
+// solved from the driver. Rates are exact (rev/h, + = CCW from the front).
+const PARTS = [
+  { name: 'greatWheel', teeth: 80, arbor: 'drum', rate: 1 / 8,
+    z: -0.041, depth: 0.022, bore: 0.021,
+    crossings: { count: 5, hub: 0.15, rimInner: 0.92, width: 0.3 } },
+  { name: 'minutePinion', teeth: 10, arbor: 'minute', rate: -1,
+    z: -0.041, depth: 0.022, bore: 0.02,
+    driver: 'greatWheel', driverTeeth: 80, phiFrom: 'drum' },
+  { name: 'minuteWheel', teeth: 72, arbor: 'minute', rate: -1, keyed: 'minutePinion',
+    z: -0.171, depth: 0.022, bore: 0.02,
+    crossings: { count: 6, hub: 0.15, rimInner: 0.94, width: 0.26, phase: 0 } },
+  { name: 'thirdPinion', teeth: 12, arbor: 'third', rate: 6,
+    z: -0.17, depth: 0.026, bore: 0.017,
+    driver: 'minuteWheel', driverTeeth: 72, phiFrom: 'minute' },
+  { name: 'thirdWheel', teeth: 50, arbor: 'third', rate: 6, keyed: 'thirdPinion',
+    z: -0.039, depth: 0.022, bore: 0.017,
+    crossings: { count: 5, hub: 0.15, rimInner: 0.58, width: 0.3, phase: 0.25 } },
+  { name: 'fourthPinion', teeth: 10, arbor: 'fourth', rate: -30,
+    z: -0.039, depth: 0.026, bore: 0.017,
+    driver: 'thirdWheel', driverTeeth: 50, phiFrom: 'third' },
+  { name: 'fourthWheel', teeth: 40, arbor: 'fourth', rate: -30, keyed: 'fourthPinion',
+    z: -0.139, depth: 0.022, bore: 0.017,
+    crossings: { count: 4, hub: 0.13, rimInner: 0.44, width: 0.3 } },
+  { name: 'motionIdlerWheel', teeth: 30, arbor: 'motion', rate: 1 / 3,
+    z: -0.039, depth: 0.022, bore: 0.017,
+    driver: 'minutePinion', driverTeeth: 10, phiFrom: 'minute',
+    crossings: { count: 3, hub: 0.11, rimInner: 0.32, width: 0.3 } },
+  { name: 'motionIdlerPinion', teeth: 8, arbor: 'motion', rate: 1 / 3,
+    keyed: 'motionIdlerWheel', z: -0.021, depth: 0.008, bore: 0.017 },
+  { name: 'hourWheel', teeth: 32, arbor: 'minute', rate: -1 / 12,
+    z: -0.021, depth: 0.008, bore: 0.027,
+    driver: 'motionIdlerPinion', driverTeeth: 8, phiFrom: 'motion',
+    crossings: { count: 4, hub: 0.11, rimInner: 0.34, width: 0.3 } },
+];
+
+// The five meshing pairs [driver, driven] — every external mesh reverses
+// direction, and the motion work's two meshes (10→30, 8→32) compose to
+// (10·8)/(30·32) = 1/12 with the hour wheel turning the same way as the
+// minute arbor.
+const MESHES = [
+  ['greatWheel', 'minutePinion', 'drum', 'minute'],
+  ['minutePinion', 'motionIdlerWheel', 'minute', 'motion'],
+  ['minuteWheel', 'thirdPinion', 'minute', 'third'],
+  ['thirdWheel', 'fourthPinion', 'third', 'fourth'],
+  ['motionIdlerPinion', 'hourWheel', 'motion', 'minute'],
+];
+
+/**
+ * Builds the full train on the given arbor positions. Returns { group,
+ * update, gears, meshReport } — update(S) sets the angles from the displayed
+ * time S = S0 + t (θ = θ0 + ω·(S − S0), float64), gears() and meshReport()
+ * read the same state for the test contract.
+ */
+export function createTrain({ arbors, timeBase, pillarAngle = 0 }) {
+  const m = arbors.module;
+  const phiBetween = (aKey, bKey) =>
+    Math.atan2(
+      arbors[bKey][1] - arbors[aKey][1],
+      arbors[bKey][0] - arbors[aKey][0],
+    );
+  const byName = Object.fromEntries(PARTS.map((p) => [p.name, p]));
+
+  // Phases: solve each mesh-driven part from its driver; keyed parts (fixed
+  // to the same arbor) share the driver-of-the-arbor's phase.
+  const theta0 = {};
+  for (const p of PARTS) {
+    if (p.keyed) theta0[p.name] = theta0[p.keyed];
+    else if (p.driver)
+      theta0[p.name] = solveDrivenAngle(
+        theta0[p.driver],
+        p.driverTeeth,
+        p.teeth,
+        m,
+        phiBetween(p.phiFrom, p.arbor),
+      );
+    else theta0[p.name] = 0; // the great wheel's phase is free (nothing drives it)
+  }
 
   const group = new THREE.Group();
+  const state = {};
+  const meshes = {}; // name → Object3D whose rotation.z is the angle
 
-  // The great wheel is spoked: five open crossings between hub and rim. The
-  // phase puts a crossing over `pillarAngle` (a pillar standing inside the
-  // wheel's disc) so it reads as a standoff in the open, not a pierce.
-  const crossCount = 5;
-  const greatGeo = gearGeometry(GREAT.teeth, m, {
-    depth: 0.022,
-    bore: 0.021,
-    bevel: 0.0012,
-    crossings: {
-      count: crossCount,
-      hub: 0.15,
-      rimInner: 0.92,
-      width: 0.3,
-      phase: pillarAngle + Math.PI / crossCount,
-    },
-  });
-  const greatWheel = new THREE.Mesh(greatGeo, brass);
-  greatWheel.position.set(dx, dy, zBack + 0.011);
-  greatWheel.castShadow = true;
-  group.add(greatWheel);
-
-  const pinionGeo = gearGeometry(PINION.teeth, m, {
-    depth: 0.026,
-    bore: 0.022,
-    bevel: 0.0012,
-  });
-  const pinion = new THREE.Mesh(pinionGeo, brass);
-  pinion.position.set(mx, my, zBack + 0.013);
-  pinion.castShadow = true;
-  group.add(pinion);
-
-  const state = { greatWheel: theta0G, minutePinion: theta0P };
+  for (const p of PARTS) {
+    const [x, y] = arbors[p.arbor];
+    const opts = {
+      depth: p.depth,
+      bore: p.bore,
+      bevel: 0.0012,
+      crossings: p.crossings,
+    };
+    if (p.name === 'greatWheel') {
+      // A pillar stands inside the great wheel's disc: open a crossing around
+      // it so it reads as a standoff in the open, not a pierce (t005).
+      opts.crossings = {
+        ...p.crossings,
+        phase: pillarAngle + Math.PI / p.crossings.count,
+      };
+    }
+    const mesh = new THREE.Mesh(gearGeometry(p.teeth, m, opts), brass);
+    mesh.castShadow = true;
+    state[p.name] = theta0[p.name];
+    if (p.name === 'hourWheel') {
+      // The hour wheel carries the hour sleeve: a tube from the wheel forward
+      // to the dial's hour tube, turning with it; its bore rides on the
+      // stationary minute-arbor stub. Pivot group so both share the angle.
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, 0);
+      mesh.position.z = p.z;
+      const sleeveShape = new THREE.Shape();
+      sleeveShape.absarc(0, 0, 0.026, 0, TWO_PI, false);
+      const sleeveBore = new THREE.Path();
+      sleeveBore.absarc(0, 0, 0.021, 0, TWO_PI, true);
+      sleeveShape.holes.push(sleeveBore);
+      const sleeveGeo = new THREE.ExtrudeGeometry(sleeveShape, {
+        depth: 0.04,
+        bevelEnabled: false,
+        curveSegments: 24,
+      });
+      sleeveGeo.translate(0, 0, -0.026); // world z −0.026..0.014
+      pivot.add(new THREE.Mesh(sleeveGeo, darkSteel));
+      pivot.add(mesh);
+      meshes[p.name] = pivot;
+      group.add(pivot);
+    } else {
+      mesh.position.set(x, y, p.z);
+      meshes[p.name] = mesh;
+      group.add(mesh);
+    }
+  }
 
   function update(S) {
     const dt = S - timeBase;
-    state.greatWheel = theta0G + omegaG * dt;
-    state.minutePinion = theta0P + omegaP * dt;
-    greatWheel.rotation.z = state.greatWheel;
-    pinion.rotation.z = state.minutePinion;
+    for (const p of PARTS) {
+      const angle = theta0[p.name] + ((p.rate * TWO_PI) / SECONDS_PER_HOUR) * dt;
+      state[p.name] = angle;
+      meshes[p.name].rotation.z = angle;
+    }
   }
 
   function gears() {
     const out = {};
-    for (const w of [GREAT, PINION]) {
-      out[w.name] = {
-        name: w.name,
-        teeth: w.teeth,
-        angle: state[w.name],
-        ratePerHour: w.ratePerHour,
+    for (const p of PARTS) {
+      out[p.name] = {
+        name: p.name,
+        teeth: p.teeth,
+        angle: state[p.name],
+        ratePerHour: p.rate,
       };
     }
     return out;
   }
 
   function meshReport() {
-    const e = meshError(
-      state.greatWheel,
-      state.minutePinion,
-      GREAT.teeth,
-      PINION.teeth,
-      m,
-      phi,
-    );
-    return { pairs: 1, worstMisalignment: Math.abs(e) };
+    let worst = 0;
+    for (const [a, b, aKey, bKey] of MESHES) {
+      const e = meshError(
+        state[a],
+        state[b],
+        byName[a].teeth,
+        byName[b].teeth,
+        m,
+        phiBetween(aKey, bKey),
+      );
+      worst = Math.max(worst, Math.abs(e));
+    }
+    return { pairs: MESHES.length, worstMisalignment: worst };
   }
 
   update(timeBase);

@@ -1,4 +1,5 @@
-// movement.js — the static skeleton of the movement (t004).
+// movement.js — the static skeleton of the movement (t004, arbors refined in
+// t006).
 //
 // A slender dark backplate behind everything, frame bridges with pivot
 // bosses at the going train's arbor positions (drum arbor at the top,
@@ -9,22 +10,18 @@
 //
 // Nothing here moves except the train: the weight's height is fixed for good
 // (no descent, no winding); the wheels that fill these arbors come from
-// gears.js (t005: the first meshing pair), the rest arrive in t006.
+// gears.js (t006: the full going train and motion work).
 
 import * as THREE from 'three';
 import { brass, polishedBrass, darkSteel, darkPlate } from './materials.js';
-import { createTrain } from './gears.js';
+import { createTrain, layoutArbors } from './gears.js';
 
 // Arbor positions in world x/y (the dial group sits at (0, 0.33, 0);
-// these are absolute). Spacing is approximate — t005/t006 refine it so
-// every meshing pair keeps its exact centre distance.
-export const ARBORS = {
-  drum: [0.71, 1.32], // D — cord drum, top of the movement
-  minute: [0, 0.33], // M — chapter-ring centre
-  third: [0.34, -0.045], // T
-  fourth: [0.045, -0.251], // F
-  escape: [-0.237, -0.354], // E
-};
+// these are absolute). layoutArbors places them at the exact centre
+// distances of the meshing pairs (gears.js): the module follows from the
+// great-wheel pair, then 42m / 30m / 25m down the train and 20m to the
+// motion arbor.
+export const ARBORS = layoutArbors([0.71, 1.32], [0, 0.33]);
 
 // Backplate: slender rounded rectangle behind everything.
 const PLATE = {
@@ -32,13 +29,15 @@ const PLATE = {
   h: 1.86,
   cx: 0,
   cy: 0.31, // y from −0.62 to 1.24
-  z0: -0.17,
-  depth: 0.06, // front face at z = −0.11
+  z0: -0.28,
+  depth: 0.06, // front face at z = −0.22, where the bridges stand
 };
-const BACK_Z = PLATE.z0 + PLATE.depth; // −0.11, the face parts stand on
+const BACK_Z = PLATE.z0 + PLATE.depth; // −0.22, the face parts stand on
 
-// Drum on the top arbor; the cord leaves its right tangent.
-const DRUM = { r: 0.118, flange: 0.145, width: 0.1, z: -0.02 };
+// Drum on the top arbor; the cord leaves its right tangent. The drum sits
+// forward of the wheels (z 0.05..0.15) so the weight hanging from the cord
+// clears the train's planes behind it.
+const DRUM = { r: 0.118, flange: 0.145, width: 0.1, z: 0.1 };
 const WRAP_R = 0.126; // cord wrap centreline radius on the drum
 const WRAP_TUBE = 0.008;
 const CORD_R = 0.0075;
@@ -47,11 +46,14 @@ const CORD_X = ARBORS.drum[0] + WRAP_R + WRAP_TUBE; // 0.844, clear of the ring
 // Weight: hangs from the cord's end, fixed height (world y of its top).
 const WEIGHT_TOP_Y = -0.22;
 
+// Pillars stand inside the minute wheel's open crossings (its rim band passes
+// over them): two frame the dial's top, two the bottom, clear of the fourth
+// wheel's tooth circle.
 const PILLAR_POSITIONS = [
   [-0.62, 0.95],
   [0.62, 0.95],
-  [-0.62, -0.29],
-  [0.62, -0.29],
+  [-0.74, -0.15],
+  [0.74, -0.15],
 ];
 
 // --- small builders ----------------------------------------------------------
@@ -131,7 +133,7 @@ function weightGeometry() {
 /**
  * Builds the movement skeleton. Returns { group, train, weightHeight } —
  * weightHeight() is the weight's world y, constant by design; train is the
- * gear train from gears.js (t005: the first meshing pair on these arbors).
+ * gear train from gears.js (t006: the full going train and motion work).
  */
 export function createMovement(timeBase) {
   const group = new THREE.Group();
@@ -146,9 +148,9 @@ export function createMovement(timeBase) {
   plate.receiveShadow = true;
   group.add(plate);
 
-  // Pillars: brass standoffs around the dial (outside the ring, r 0.877
-  // from its centre), standing off the backplate towards the future
-  // front plate.
+  // Pillars: brass standoffs around the dial (outside the ring), standing
+  // off the backplate towards the front; the minute wheel's open crossings
+  // pass over them.
   for (const [px, py] of PILLAR_POSITIONS) {
     group.add(zCylinder(px, py, BACK_Z, 0.16, 0.035, brass, 20));
     group.add(zCylinder(px, py, BACK_Z, 0.018, 0.052, brass, 20)); // collar
@@ -156,18 +158,19 @@ export function createMovement(timeBase) {
   }
 
   // Top bridge: a bar rising above the backplate on two posts, carrying
-  // the drum arbor boss at its right end.
-  group.add(bar(-0.2, 1.315, 0.74, 1.315, 0.09, 0.04, darkSteel));
+  // the drum arbor boss at its right end. (Depth 0.03 keeps the bar and
+  // posts behind the minute wheel's tooth circle, which sweeps over them.)
+  group.add(bar(-0.2, 1.315, 0.74, 1.315, 0.09, 0.03, darkSteel));
   for (const postX of [-0.2, 0.26]) {
     const post = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 0.14, 0.04),
+      new THREE.BoxGeometry(0.08, 0.14, 0.03),
       darkSteel,
     );
-    post.position.set(postX, 1.25, BACK_Z + 0.02);
+    post.position.set(postX, 1.25, BACK_Z + 0.015);
     post.castShadow = true;
     group.add(post);
   }
-  group.add(arborMount(ARBORS.drum[0], ARBORS.drum[1], 0.055, 0.045, 0.017, 0.05));
+  group.add(arborMount(ARBORS.drum[0], ARBORS.drum[1], 0.055, 0.045, 0.017, 0.16));
 
   // Drum: cylinder with subtle flanges and the cord wrapped in its groove.
   const [dx, dy] = ARBORS.drum;
@@ -183,16 +186,24 @@ export function createMovement(timeBase) {
   group.add(wrap);
 
   // Train bridge: bars joining minute → third → fourth → escape, with
-  // bosses and arbor stubs at each (the wheels arrive in t005/t006).
+  // bosses and arbor stubs at each. The bars run behind the wheels; the
+  // stubs carry them (bores a touch wider than the stubs).
   const seq = [ARBORS.minute, ARBORS.third, ARBORS.fourth, ARBORS.escape];
   for (let i = 0; i < seq.length - 1; i++) {
-    group.add(bar(seq[i][0], seq[i][1], seq[i + 1][0], seq[i + 1][1], 0.075, 0.03, darkSteel));
+    group.add(bar(seq[i][0], seq[i][1], seq[i + 1][0], seq[i + 1][1], 0.075, 0.024, darkSteel));
   }
-  // Minute arbor at the ring centre: its stub meets the hands' tubes.
-  group.add(arborMount(ARBORS.minute[0], ARBORS.minute[1], 0.055, 0.055, 0.019, 0.014));
+  // Minute arbor at the ring centre: its stub carries the minute wheel and
+  // pinion and ends behind the hour sleeve; the hands' tubes start at the
+  // ring's front face.
+  group.add(arborMount(ARBORS.minute[0], ARBORS.minute[1], 0.055, 0.03, 0.019, -0.024));
   for (const key of ['third', 'fourth', 'escape']) {
-    group.add(arborMount(ARBORS[key][0], ARBORS[key][1], 0.05, 0.05, 0.016, -0.015));
+    const stubEnd = key === 'third' ? -0.024 : key === 'fourth' ? -0.022 : -0.05;
+    group.add(arborMount(ARBORS[key][0], ARBORS[key][1], 0.05, 0.03, 0.016, stubEnd));
   }
+  // Motion arbor: a lone pivot on the backplate (no bridge bar), carrying
+  // the motion wheel and pinion; its stub passes through an open crossing
+  // of the minute wheel.
+  group.add(arborMount(ARBORS.motion[0], ARBORS.motion[1], 0.045, 0.03, 0.016, -0.015));
 
   // Cord: straight down from the drum's right tangent, beside the
   // movement, to the weight's neck.
@@ -213,10 +224,10 @@ export function createMovement(timeBase) {
   weight.castShadow = true;
   group.add(weight);
 
-  // The gear train (t005): the first meshing pair on the drum and minute
-  // arbors, in the plane between backplate and chapter ring. The upper-right
-  // pillar stands inside the great wheel's disc: its angle is handed to the
-  // train so a crossing opens around it.
+  // The gear train (t006): the full going train and motion work on these
+  // arbors, in the planes between backplate and chapter ring. The upper-
+  // right pillar stands inside the great wheel's disc: its angle is handed
+  // to the train so a crossing opens around it.
   const pillar = PILLAR_POSITIONS[1];
   const pillarAngle = Math.atan2(
     pillar[1] - ARBORS.drum[1],
