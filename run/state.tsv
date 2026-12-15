@@ -127,3 +127,6 @@
 2026-12-15T13:38:15.494Z	t009	started	est=1.5;base=e3317952baa8d27f1558bf3255b1b91265379d44;title=Lighting, shadows, vignette and mood
 2026-12-15T14:18:16.639Z	t009	phase	phase=plan;secs=2401;in=46530;out=56544;exit=0;steps=42;tools=48;ctxMax=114979;compactions=0;reasoning=0.85;tps=25;longestStep=327;checks=10;ppTps=389;srvTps=28.2;drafted=61770;accepted=35390
 2026-12-15T14:18:16.656Z	t009	locked	sha256:323ae7c2482419883eb936ae8e01890c5b271180a6c09ec87fc4d9f264e8776b
+2026-12-15T14:18:16.874Z	t009	attempt	n=1;base=05cda5f0fc705d589d341cdf20493e9a73f3aad3
+2026-12-15T15:00:30.639Z	t009	phase	phase=implement-1;secs=2534;in=53824;out=67316;exit=0;steps=85;tools=94;ctxMax=129207;compactions=0;reasoning=0.81;tps=28.6;longestStep=307;firstEdit=572;checks=7;ppTps=356;srvTps=28.7;drafted=71670;accepted=42860
+2026-12-15T15:01:42.027Z	t009	attempt-ended	n=1;result=pass;secs=2534;banked=0;out=scratch/checks/t009/verify-1

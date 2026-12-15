@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createClock, minuteAngle, hourAngle } from './time.js';
 import { createDial } from './dial.js';
 import { createMovement, ARBORS } from './movement.js';
@@ -30,13 +31,29 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; // PCFShadowMap (the r187 default)
+// ACES filmic tone mapping: deepens the shadows, rolls the brass highlights
+// off instead of clipping (the profile: linear 0.01 shows as ~8/255).
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 // outputColorSpace defaults to THREE.SRGBColorSpace; leave it.
 document.body.appendChild(renderer.domElement);
 
 // --- scene and camera ---------------------------------------------------------
 
 const scene = new THREE.Scene();
+// Near-black background: not tone mapped (machine profile), so the hex is
+// what reaches the screen.
 scene.background = new THREE.Color(0x050506);
+
+// Room environment through a PMREM, at low intensity: metals need an
+// environment or they read near-black (LESSONS); this is what lets the brass
+// carry metalness 0.85+ and still read warm in the dark workshop mood.
+const room = new RoomEnvironment();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(room, 0.04).texture;
+scene.environmentIntensity = 0.45;
+room.dispose();
+pmrem.dispose();
 
 const camera = new THREE.PerspectiveCamera(
   45,
@@ -52,22 +69,69 @@ const controls = createControls(camera, renderer.domElement, params);
 
 // --- lights -------------------------------------------------------------------
 
-// One strong key light raking from the upper side.
-const key = new THREE.DirectionalLight(0xfff1dd, 3.8);
+// One strong key light raking from the upper side. It casts the gear-shaped
+// shadows the design asks for: the only shadow-casting light, 2048² PCF map,
+// ortho bounds fitted tightly to the movement below (fitShadowCamera), so
+// the texel density stays high and the plate's shadows read crisp.
+const key = new THREE.DirectionalLight(0xfff1dd, 4.6);
 key.position.set(3.5, 4.6, 3.0);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.near = 0.5;
-key.shadow.camera.far = 20;
-key.shadow.camera.left = -4;
-key.shadow.camera.right = 4;
-key.shadow.camera.top = 4;
-key.shadow.camera.bottom = -4;
 key.shadow.bias = -0.0005;
 scene.add(key);
 
-// Cool-sky / warm-ground hemisphere fill so unlit sides still read.
-const fill = new THREE.HemisphereLight(0x8899bb, 0x332211, 0.6);
+/**
+ * Fits the light's shadow camera tightly to `root`'s meshes: each mesh's
+ * world bounding-box corners are projected into the light's view space — the
+ * same orientation the shadow-map renderer uses (camera at the light,
+ * looking at its target) — and the ortho bounds plus near/far are set from
+ * the union, with a small margin for the swinging parts. Per-mesh corners,
+ * not one global box: the scene's extremes sit in different places (great
+ * wheel top-right, train below, bob underneath), and a global box's corners
+ * would invent empty space far outside every object. The light and scene are
+ * static, so this runs once at boot.
+ */
+function fitShadowCamera(light, root) {
+  const cam = light.shadow.camera;
+  cam.position.copy(light.position);
+  cam.lookAt(light.target.position);
+  cam.updateMatrixWorld();
+  root.updateMatrixWorld(true);
+  const min = new THREE.Vector3(Infinity, Infinity, Infinity);
+  const max = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  const worldBox = new THREE.Box3();
+  const v = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    worldBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    for (let i = 0; i < 8; i++) {
+      v.set(
+        i & 1 ? worldBox.max.x : worldBox.min.x,
+        i & 2 ? worldBox.max.y : worldBox.min.y,
+        i & 4 ? worldBox.max.z : worldBox.min.z,
+      ).applyMatrix4(cam.matrixWorldInverse);
+      min.min(v);
+      max.max(v);
+    }
+  });
+  const M = 0.1; // margin: slop for the pendulum's swing and gear motion
+  cam.left = min.x - M;
+  cam.right = max.x + M;
+  cam.bottom = min.y - M;
+  cam.top = max.y + M;
+  // The shadow camera looks down −z in its own space, so a point's depth is
+  // −z; near/far are positive distances along the view direction.
+  cam.near = Math.max(0.05, -max.z - M);
+  cam.far = -min.z + M;
+  cam.updateProjectionMatrix();
+}
+
+// Cool-sky / warm-ground hemisphere fill so unlit sides still read. Kept
+// low: metals take nothing from it, and on the near-black backplate it is
+// the shadow side's only light — a strong fill would wash the gear shadows
+// out (t009: the plate's lit/shadowed contrast is what makes them read).
+const fill = new THREE.HemisphereLight(0x8899bb, 0x332211, 0.3);
 scene.add(fill);
 
 // --- clock and dial -------------------------------------------------------------
@@ -103,6 +167,10 @@ const escapement = createEscapement({
   timeBase: clock.timeBase,
 });
 scene.add(escapement.group);
+
+// Fit the key light's shadow camera tightly to the whole clock now that
+// every group is in the scene (t009: crisp gear shadows on the backplate).
+fitShadowCamera(key, scene);
 
 // --- simulation time ----------------------------------------------------------
 
@@ -198,6 +266,51 @@ const demo = {
   // of a tooth pitch, 0 = tooth exactly into gap).
   gears: () => movement.train.gears(),
   meshReport: () => movement.train.meshReport(),
+  // Lighting/mood state (t009): the shadow setup, tone mapping, environment,
+  // background, shadow-caster/receiver counts, the fitted shadow camera's
+  // ortho bounds and the vignette overlay's presence and styling.
+  lighting: () => {
+    const bg = scene.background;
+    let casters = 0;
+    let receivers = 0;
+    scene.traverse((o) => {
+      if (o.isMesh) {
+        if (o.castShadow) casters += 1;
+        if (o.receiveShadow) receivers += 1;
+      }
+    });
+    const sc = key.shadow.camera;
+    const vig = document.getElementById('vignette');
+    const vigStyle = vig ? getComputedStyle(vig) : null;
+    return {
+      shadowType: renderer.shadowMap.type,
+      shadowMapSize: key.shadow.mapSize.x,
+      toneMapping: renderer.toneMapping,
+      exposure: renderer.toneMappingExposure,
+      environmentIntensity: scene.environmentIntensity,
+      // Background as 8-bit sRGB channels (the clear colour: not tone mapped).
+      background: [
+        Math.round(bg.r * 255),
+        Math.round(bg.g * 255),
+        Math.round(bg.b * 255),
+      ],
+      casters,
+      receivers,
+      shadowCamera: {
+        left: sc.left,
+        right: sc.right,
+        top: sc.top,
+        bottom: sc.bottom,
+      },
+      vignette: vig
+        ? {
+            present: true,
+            pointerEvents: vigStyle.pointerEvents,
+            gradient: vigStyle.backgroundImage,
+          }
+        : { present: false, pointerEvents: 'auto', gradient: '' },
+    };
+  },
 };
 window.__demo = demo;
 

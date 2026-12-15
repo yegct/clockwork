@@ -13,9 +13,24 @@
     overflow: hidden;
   }
   canvas { display: block; }
+  /* Deep vignette (t009): a DOM overlay above the canvas — transparent at
+     the centre, ~55% black at the corners. It sits above tone mapping, costs
+     nothing per frame, and never takes pointer events from the orbit. */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 50%,
+      rgba(0, 0, 0, 0) 45%,
+      rgba(0, 0, 0, 0.55) 100%
+    );
+  }
 </style>
 </head>
 <body>
+<div id="vignette"></div>
 <!-- HARNESS:BUNDLE -->
 </body>
 </html>
