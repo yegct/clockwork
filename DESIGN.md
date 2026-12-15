@@ -9,7 +9,7 @@ current time, and everything that moves is mechanically consistent with them.
 A wall-mounted clock movement: a slender dark backplate carrying frame plates
 and a train of meshing brass wheels with darkened steel arbors. At the top of
 the movement sits the drive drum with its cord; the cord runs down to a polished
-brass weight that hangs at rest beside the movement. An escape wheel is engaged
+brass weight that hangs beside the movement. An escape wheel is engaged
 by an anchor — two pallets on a shaft whose crutch links to the pendulum — and
 the pendulum, with a polished lens-shaped bob, swings below the movement. In
 front of the movement an open chapter ring — a narrow brass ring carrying hour
@@ -50,8 +50,10 @@ mechanism never drifts out of true time.
 Pendulum swing, escapement release and train motion all proceed from the same
 clock, so beat, tick and hands stay in perfect agreement.
 
-The weight hangs at a fixed height throughout: it does not descend as the clock
-runs, and there is no winding or rewinding.
+The weight descends steadily as the clock runs, one full hour's worth of travel
+from top to bottom; it starts near the bottom when the page loads, and when it
+reaches the bottom it is quietly raised back to the top over half a minute —
+automatically, with no winding by the viewer.
 
 ## Sound
 
@@ -67,9 +69,9 @@ In: one clock; one pendulum; one anchor escapement; one gear train; chapter
 ring and hands; hanging weight; orbit camera with four preset viewpoints; tick
 sound.
 
-Out: chiming or striking; multiple clocks or movements; time-setting; weight
-descent, winding or rewinding; anything loaded from the network; decorative
-elements beyond the movement, backplate and weight.
+Out: chiming or striking; multiple clocks or movements; time-setting; winding
+or rewinding; anything loaded from the network; decorative elements beyond the
+movement, backplate and weight.
 
 ## Limits
 
