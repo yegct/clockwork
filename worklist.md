@@ -1,28 +1,5 @@
 # Worklist
 
-## t014: A stepping second hand
-
-Estimate: 1.5 h
-Depends on: t013
-
-Add a second hand: slim, silver like the hour and minute hands (t013's
-material), sitting at the centre of the chapter ring, coaxial with them, on
-its own slender tube and placed so it reads clearly (in front of the minute
-hand). It steps forward exactly one second on each beat of the escapement —
-one revolution per minute — and never drifts from the true time: it is driven
-by the same clock as the beat, the tick and the other hands (a pure function
-of S, like every other hand angle, so `step()` is exact and nothing
-accumulates). At load it shows the seconds of the displayed time, the
-`time=` parameter included. Expose its angle on `window.__demo` (e.g. as
-`hands().second`) so checks can read it.
-
-Done looks like: a view shows the silver second hand at the ring centre,
-clearly distinct from the hour and minute hands; stepping exactly one beat
-moves it exactly one second's worth (π/30 rad), and stepping 60 s moves it
-exactly one revolution; at load with `time=HH:MM:SS` it points at those
-seconds; the beat, the tick and the other hands are unchanged (the existing
-timing views still pass).
-
 ## t015: The weight descends and is lifted again
 
 Estimate: 1.5 h
