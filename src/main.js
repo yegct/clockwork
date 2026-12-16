@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createClock, minuteAngle, hourAngle } from './time.js';
+import { createClock, minuteAngle, hourAngle, secondAngle } from './time.js';
 import { brass, darkSteel, silver } from './materials.js';
 import { createDial } from './dial.js';
 import { createMovement, ARBORS } from './movement.js';
@@ -206,6 +206,7 @@ function updateScene(t) {
   const S = clock.timeBase + t;
   dial.minutePivot.rotation.z = minuteAngle(S);
   dial.hourPivot.rotation.z = hourAngle(S);
+  dial.secondPivot.rotation.z = secondAngle(S); // stepped: one second per beat
   movement.train.update(S);
   pendulum.update(S);
   escapement.update(S);
@@ -273,7 +274,9 @@ const demo = {
   // Current base seconds: S = S0 + simTime.
   nowSeconds: () => clock.now,
   // Hand angles in radians, unwrapped (magnitude grows with time); negative
-  // is clockwise as seen from the front.
+  // is clockwise as seen from the front. The second hand's angle steps: it
+  // moves exactly one second's worth (π/30 rad) at each whole-second crossing
+  // of S — the escapement's beat — one revolution per minute (t014).
   hands: () => clock.hands(),
   // Current y of the hanging weight — constant by design (no descent,
   // no winding).

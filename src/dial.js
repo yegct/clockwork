@@ -2,10 +2,11 @@
 //
 // A narrow brass annulus (extruded shape with a hole) carrying 12 hour
 // batons and a 60-step minute track (two InstancedMeshes of small boxes),
-// plus slender hour and minute hands on separate coaxial tubes, all facing
-// +z and centred on the group origin. The hands are driven from outside by
-// setting minutePivot.rotation.z / hourPivot.rotation.z to the pure angle
-// functions of S from time.js (negative = clockwise as seen from the front).
+// plus slender hour, minute and (t014) second hands on separate coaxial
+// tubes, all facing +z and centred on the group origin. The hands are driven
+// from outside by setting minutePivot.rotation.z / hourPivot.rotation.z /
+// secondPivot.rotation.z to the pure angle functions of S from time.js
+// (negative = clockwise as seen from the front; the second's is stepped).
 //
 // The group sits in front of the movement's backplate (movement.js);
 // its centre is the minute arbor, where the movement's centre boss and
@@ -25,8 +26,10 @@ const MARK_BACK_Z = RING_DEPTH / 2 + 0.0005; // just proud of the ring face
 
 const HOUR_TUBE = { radius: 0.022, z0: RING_DEPTH / 2, z1: 0.058 };
 const MINUTE_TUBE = { radius: 0.014, z0: RING_DEPTH / 2, z1: 0.106 };
+const SECOND_TUBE = { radius: 0.0075, z0: RING_DEPTH / 2, z1: 0.16 };
 const HOUR_HAND_Z = 0.064;
 const MINUTE_HAND_Z = 0.112;
+const SECOND_HAND_Z = 0.166; // in front of the minute hand and its cap
 
 // Shared brass / polished brass / darkened steel / silver come from
 // materials.js. The hands and the minute hand's centre cap are silver
@@ -93,6 +96,31 @@ function hourHandGeometry() {
   return geo;
 }
 
+// Slim second hand (t014): a needle-fine blade reaching the minute track,
+// with a small flared counterweight tail. Slenderer than the minute hand's
+// blade, so the three hands read distinctly from one another.
+function secondHandGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.135); // tail tip
+  s.lineTo(0.013, -0.108); // counterweight flare
+  s.lineTo(0.013, -0.086);
+  s.lineTo(0.008, -0.045); // waist behind the centre
+  s.lineTo(0.009, 0.12);
+  s.lineTo(0.0075, 0.45);
+  s.lineTo(0.0055, 0.68);
+  s.lineTo(0, 0.72); // tip at the minute track
+  s.lineTo(-0.0055, 0.68);
+  s.lineTo(-0.0075, 0.45);
+  s.lineTo(-0.009, 0.12);
+  s.lineTo(-0.008, -0.045);
+  s.lineTo(-0.013, -0.086);
+  s.lineTo(-0.013, -0.108);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false });
+  geo.translate(0, 0, -0.004);
+  return geo;
+}
+
 // Marks placed at clock angles: k steps of 2π/count clockwise from 12 o'clock.
 function placeMarks(mesh, count, radius, z) {
   const dummy = new THREE.Object3D();
@@ -118,8 +146,9 @@ function tube(radius, z0, z1, material) {
 // --- assembly ----------------------------------------------------------------
 
 /**
- * Builds the dial. Returns { group, minutePivot, hourPivot } — the pivots'
- * rotation.z is the hands' angle (minuteAngle/hourAngle of S from time.js).
+ * Builds the dial. Returns { group, minutePivot, hourPivot, secondPivot } —
+ * the pivots' rotation.z is the hands' angle (minuteAngle/hourAngle/
+ * secondAngle of S from time.js; the second's is stepped, one second per beat).
  */
 export function createDial() {
   const group = new THREE.Group();
@@ -174,5 +203,25 @@ export function createDial() {
   minutePivot.add(cap);
   group.add(minutePivot);
 
-  return { group, minutePivot, hourPivot };
+  // Second hand (t014): the slenderest of the three, on its own thin tube
+  // through the minute hand's cap, its blade in front of everything else so
+  // it reads clearly; stepped by secondAngle(S) from time.js.
+  const secondPivot = new THREE.Group();
+  secondPivot.add(
+    tube(SECOND_TUBE.radius, SECOND_TUBE.z0, SECOND_TUBE.z1, darkSteel),
+  );
+  const secondHand = new THREE.Mesh(secondHandGeometry(), silver);
+  secondHand.position.z = SECOND_HAND_Z;
+  secondHand.castShadow = true;
+  secondPivot.add(secondHand);
+  const secondCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.011, 0.011, 0.008, 24).rotateX(Math.PI / 2),
+    silver,
+  );
+  secondCap.position.z = SECOND_HAND_Z + 0.008;
+  secondCap.castShadow = true;
+  secondPivot.add(secondCap);
+  group.add(secondPivot);
+
+  return { group, minutePivot, hourPivot, secondPivot };
 }

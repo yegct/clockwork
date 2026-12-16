@@ -206,3 +206,6 @@
 2026-12-16T00:09:48.818Z	t014	started	est=1.5;base=3e3c67fc935f7e4e58a1df2728f0f9523ade9384;title=A stepping second hand
 2026-12-16T00:37:55.778Z	t014	phase	phase=plan;secs=1687;in=41347;out=46090;exit=0;steps=25;tools=34;ctxMax=99199;compactions=0;reasoning=0.89;tps=29;longestStep=398;checks=2;ppTps=445;srvTps=29.1;drafted=49270;accepted=28890
 2026-12-16T00:37:55.797Z	t014	locked	sha256:de6c031620da0675126947890c4c6ee57efc680cfffe774c771ac48ccadbbfa4
+2026-12-16T00:37:56.030Z	t014	attempt	n=1;base=a81bcb17d79aaeeb2d18d61db781d0f9180d57e5
+2026-12-16T01:02:51.853Z	t014	phase	phase=implement-1;secs=1496;in=43340;out=36884;exit=0;steps=31;tools=45;ctxMax=91697;compactions=0;reasoning=0.84;tps=26.6;longestStep=243;firstEdit=680;checks=3;ppTps=434;srvTps=29.8;drafted=36350;accepted=22420
+2026-12-16T01:04:24.031Z	t014	attempt-ended	n=1;result=pass;secs=1496;banked=0;out=scratch/checks/t014/verify-1

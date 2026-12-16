@@ -54,6 +54,14 @@ export function hourAngle(S) {
   return (-TWO_PI * S) / SECONDS_PER_TWELVE_HOURS; // one per twelve hours
 }
 
+// The second hand STEPS (t014): it moves exactly one second's worth at each
+// whole-second crossing of S — the escapement's beat — so its angle is a pure
+// function of the beat count floor(S): one revolution per minute, unwrapped
+// like the other hands, nothing accumulating, step() exact.
+export function secondAngle(S) {
+  return (-TWO_PI * Math.floor(S)) / 60; // one revolution per minute, stepped
+}
+
 /**
  * The clock: owns the time base and the simulation time. Under harness=1
  * only advance() moves time (via step()); otherwise main.js sets it from
@@ -84,7 +92,11 @@ export function createClock(params) {
     /** Hand angles (radians, unwrapped, clockwise-negative). */
     hands() {
       const S = this.now;
-      return { minute: minuteAngle(S), hour: hourAngle(S) };
+      return {
+        minute: minuteAngle(S),
+        hour: hourAngle(S),
+        second: secondAngle(S),
+      };
     },
   };
 }
