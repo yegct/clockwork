@@ -91,9 +91,12 @@ scene.add(key);
  * not one global box: the scene's extremes sit in different places (great
  * wheel top-right, train below, bob underneath), and a global box's corners
  * would invent empty space far outside every object. The light and scene are
- * static, so this runs once at boot.
+ * static, so this runs once at boot. `pathBox` ({mesh, minY, maxY}) widens
+ * one mesh's box to a moving part's whole travel (t015: the weight descends
+ * and is lifted again), so the fitted bounds cover the path too without
+ * growing past what the boot-time union already spans.
  */
-function fitShadowCamera(light, root) {
+function fitShadowCamera(light, root, pathBox) {
   const cam = light.shadow.camera;
   cam.position.copy(light.position);
   cam.lookAt(light.target.position);
@@ -107,6 +110,10 @@ function fitShadowCamera(light, root) {
     if (!o.isMesh || !o.geometry) return;
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     worldBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (pathBox && o === pathBox.mesh) {
+      worldBox.min.y = Math.min(worldBox.min.y, pathBox.minY);
+      worldBox.max.y = Math.max(worldBox.max.y, pathBox.maxY);
+    }
     for (let i = 0; i < 8; i++) {
       v.set(
         i & 1 ? worldBox.max.x : worldBox.min.x,
@@ -146,8 +153,9 @@ dial.group.position.set(0, 0.33, 0);
 scene.add(dial.group);
 
 // The movement's static skeleton (t004): backplate, bridges, drum, cord
-// and the weight hanging at rest beside it. Its weight height is fixed by
-// design — weightHeight() below exposes it, constant across steps.
+// and the weight hanging beside it. Since t015 the weight descends as the
+// clock runs and is lifted again at the bottom: weightHeight() below
+// exposes its y, a pure function of simulation time.
 const movement = createMovement(clock.timeBase);
 scene.add(movement.group);
 
@@ -171,8 +179,9 @@ const escapement = createEscapement({
 scene.add(escapement.group);
 
 // Fit the key light's shadow camera tightly to the whole clock now that
-// every group is in the scene (t009: crisp gear shadows on the backplate).
-fitShadowCamera(key, scene);
+// every group is in the scene (t009: crisp gear shadows on the backplate),
+// widened over the weight's whole descent-and-lift path (t015).
+fitShadowCamera(key, scene, movement.shadowPath);
 
 // --- preset viewpoints and the glide (t010) --------------------------------------
 
@@ -207,6 +216,7 @@ function updateScene(t) {
   dial.minutePivot.rotation.z = minuteAngle(S);
   dial.hourPivot.rotation.z = hourAngle(S);
   dial.secondPivot.rotation.z = secondAngle(S); // stepped: one second per beat
+  movement.update(t); // weight descends / is lifted: sim time, not S
   movement.train.update(S);
   pendulum.update(S);
   escapement.update(S);
@@ -278,8 +288,9 @@ const demo = {
   // moves exactly one second's worth (π/30 rad) at each whole-second crossing
   // of S — the escapement's beat — one revolution per minute (t014).
   hands: () => clock.hands(),
-  // Current y of the hanging weight — constant by design (no descent,
-  // no winding).
+  // Current y of the hanging weight (t015): descends steadily as the clock
+  // runs, lifted back to the top at the bottom; a pure function of
+  // simulation time, exposed so checks can watch the cycle.
   weightHeight: () => movement.weightHeight(),
   // Pendulum state: {angle, amplitude, period}. The swing is θ = A·sin(π·S)
   // — a pure function of the displayed time S: period exactly 2 s, zero

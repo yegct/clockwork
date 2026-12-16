@@ -1,16 +1,21 @@
 // movement.js — the static skeleton of the movement (t004, arbors refined in
-// t006).
+// t006), with the weight's descent and lift from t015.
 //
 // A slender dark backplate behind everything, frame bridges with pivot
 // bosses at the going train's arbor positions (drum arbor at the top,
 // minute arbor at the chapter-ring centre, third/fourth/escape below,
 // approach.md §4), a few brass pillars, the cord drive drum on the top
 // arbor, the cord running straight down beside the movement, and the
-// polished brass weight hanging at rest from the cord's end.
+// polished brass weight hanging from the cord's end.
 //
-// Nothing here moves except the train: the weight's height is fixed for good
-// (no descent, no winding); the wheels that fill these arbors come from
-// gears.js (t006: the full going train and motion work).
+// The weight descends steadily as the clock runs — a full top-to-bottom drop
+// over one hour of clock time — starts 55/60 of the way down at load, and at
+// the bottom is quietly lifted back to the top over half a minute, the cycle
+// repeating. The descent is a pure function of simulation time (weightYAt
+// below): the gear train's rates are locked, so the drop tracks them. The
+// cord is re-endpointed drum-to-weight each frame as the run lengthens and
+// shortens. Everything else here is static; the wheels that fill these
+// arbors come from gears.js (t006: the full going train and motion work).
 
 import * as THREE from 'three';
 import { brass, polishedBrass, darkSteel, darkPlate } from './materials.js';
@@ -43,8 +48,38 @@ const WRAP_TUBE = 0.008;
 const CORD_R = 0.0075;
 const CORD_X = ARBORS.drum[0] + WRAP_R + WRAP_TUBE; // 0.844, clear of the ring
 
-// Weight: hangs from the cord's end, fixed height (world y of its top).
+// Weight (t015): hangs from the cord's end and descends as the clock runs.
+// WEIGHT_TOP_Y is the world y of the weight's top at the top of its path
+// (where it hangs at rest in t004); the full top-to-bottom travel is
+// WEIGHT_DROP, covered in one hour of clock time. At load the weight starts
+// LOAD_FRACTION of the way down, so it reaches the bottom after the first
+// five minutes; at the bottom LIFT_SECONDS raise it back to the top, quietly
+// and automatically, and the hour of dropping starts again.
 const WEIGHT_TOP_Y = -0.22;
+const WEIGHT_DROP = 1.1; // full travel, top to bottom
+const DROP_SECONDS = 3600; // one full drop per hour of clock time
+const LIFT_SECONDS = 30; // the quiet lift back to the top
+const LOAD_FRACTION = 55 / 60; // starts this far down the path at load
+const WEIGHT_BOTTOM_Y = WEIGHT_TOP_Y - WEIGHT_DROP;
+const WEIGHT_LOAD_Y = WEIGHT_TOP_Y - LOAD_FRACTION * WEIGHT_DROP;
+const WEIGHT_RATE = WEIGHT_DROP / DROP_SECONDS; // world y per second
+
+/**
+ * The weight's top y at simulation time t (seconds since load): a steady
+ * descent of WEIGHT_RATE from the load position to the bottom, a linear lift
+ * back to the top over LIFT_SECONDS, then the drop again — a pure function
+ * of t, so step() is exact and the cycle never drifts. The clock (hands,
+ * beat, pendulum) is untouched by it: the lift happens while time runs on.
+ */
+function weightYAt(t) {
+  const firstDrop = DROP_SECONDS * (1 - LOAD_FRACTION); // 300 s to the bottom
+  if (t < firstDrop) return WEIGHT_LOAD_Y - WEIGHT_RATE * t;
+  const u = (t - firstDrop) % (DROP_SECONDS + LIFT_SECONDS);
+  if (u <= LIFT_SECONDS) {
+    return WEIGHT_BOTTOM_Y + (WEIGHT_DROP / LIFT_SECONDS) * u;
+  }
+  return WEIGHT_TOP_Y - WEIGHT_RATE * (u - LIFT_SECONDS);
+}
 
 // Pillars stand inside the minute wheel's open crossings (its rim band passes
 // over them): two frame the dial's top, two the bottom, clear of the fourth
@@ -131,9 +166,12 @@ function weightGeometry() {
 // --- assembly -------------------------------------------------------------------
 
 /**
- * Builds the movement skeleton. Returns { group, train, weightHeight } —
- * weightHeight() is the weight's world y, constant by design; train is the
- * gear train from gears.js (t006: the full going train and motion work).
+ * Builds the movement skeleton. Returns { group, train, weightHeight,
+ * update, shadowPath } — weightHeight() is the weight's world y (t015: it
+ * descends and is lifted again, a pure function of sim time), update(t)
+ * advances weight and cord, shadowPath is the weight's full travel box for
+ * the shadow-camera fit; train is the gear train from gears.js (t006: the
+ * full going train and motion work).
  */
 export function createMovement(timeBase) {
   const group = new THREE.Group();
@@ -208,24 +246,33 @@ export function createMovement(timeBase) {
   // of the minute wheel.
   group.add(arborMount(ARBORS.motion[0], ARBORS.motion[1], 0.045, 0.03, 0.016, -0.015));
 
-  // Cord: straight down from the drum's right tangent, beside the
-  // movement, to the weight's neck.
+  // Cord: straight down from the drum's right tangent, beside the movement,
+  // to the weight's neck. A unit-length cylinder, scaled and re-centred each
+  // frame (update below) so the run stays attached drum-to-weight as the
+  // drop lengthens and shortens it.
   const cordTop = dy;
-  const cordBottom = WEIGHT_TOP_Y - 0.01;
   const cord = new THREE.Mesh(
-    new THREE.CylinderGeometry(CORD_R, CORD_R, cordTop - cordBottom, 10),
+    new THREE.CylinderGeometry(CORD_R, CORD_R, 1, 10),
     cordMaterial(),
   );
-  cord.position.set(CORD_X, (cordTop + cordBottom) / 2, DRUM.z);
+  cord.position.set(CORD_X, 0, DRUM.z);
   cord.castShadow = true;
   group.add(cord);
 
-  // Weight: polished brass lathe bob, hanging at rest — its height never
-  // changes (no descent, no winding).
+  // Weight: polished brass lathe bob, hanging from the cord's end at its
+  // load position (55/60 of the way down the path).
   const weight = new THREE.Mesh(weightGeometry(), polishedBrass);
-  weight.position.set(CORD_X, WEIGHT_TOP_Y, DRUM.z);
+  weight.position.set(CORD_X, weightYAt(0), DRUM.z);
   weight.castShadow = true;
   group.add(weight);
+
+  // Re-endpoint the cord from the drum tangent to the weight's neck.
+  function endpointCord(weightY) {
+    const cordBottom = weightY - 0.01;
+    cord.scale.y = cordTop - cordBottom;
+    cord.position.y = (cordTop + cordBottom) / 2;
+  }
+  endpointCord(weight.position.y);
 
   // The gear train (t006): the full going train and motion work on these
   // arbors, in the planes between backplate and chapter ring. The upper-
@@ -239,7 +286,28 @@ export function createMovement(timeBase) {
   const train = createTrain({ arbors: ARBORS, timeBase, pillarAngle });
   group.add(train.group);
 
-  return { group, train, weightHeight: () => weight.position.y };
+  // The weight's full travel, as a world-y box over the mesh: the shadow
+  // camera is fitted once at boot (main.js) and must cover the whole path,
+  // not just the boot position, without growing the fitted bounds.
+  weight.geometry.computeBoundingBox();
+  const shadowPath = {
+    mesh: weight,
+    minY: WEIGHT_BOTTOM_Y + weight.geometry.boundingBox.min.y,
+    maxY: WEIGHT_TOP_Y + weight.geometry.boundingBox.max.y,
+  };
+
+  return {
+    group,
+    train,
+    /** Current y of the weight's top — a pure function of sim time. */
+    weightHeight: () => weight.position.y,
+    /** Advance the weight and the cord to simulation time t. */
+    update(t) {
+      weight.position.y = weightYAt(t);
+      endpointCord(weight.position.y);
+    },
+    shadowPath,
+  };
 }
 
 // The cord is a dark fibre, not metal.
