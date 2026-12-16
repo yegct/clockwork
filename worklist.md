@@ -1,24 +1,5 @@
 # Worklist
 
-## t013: Silver hands
-
-Estimate: 1 h
-Depends on: none
-
-The hour and minute hands — and the centre cap on the minute hand — change
-from their current grey steel to silver: brighter, cooler and somewhat
-reflective, so they stand out clearly against the warm brass chapter ring.
-The chapter ring, its hour batons and minute ticks, and the hands' tubes keep
-their current materials. This is a material change only: hand shapes, sizes,
-positions, shadows and motion stay as they are.
-
-Done looks like: in a dial view the hand blades read as bright, slightly
-cooler metal against the brass ring — a region comparison showing the hands
-stand out from the ring around them, plus a close view where the silver
-against the brass is visible for review; probes show the hands' material is
-distinguishable from the brass (and from the tubes' darkened steel). The
-existing dial and movement views still pass.
-
 ## t014: A stepping second hand
 
 Estimate: 1.5 h
