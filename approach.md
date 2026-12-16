@@ -80,10 +80,11 @@ URL parameters (all optional; documented here as the harness requires):
 - `camera()` → `{x, y, z, tx, ty, tz}` (position and orbit target).
 - `simTime()` → simulation seconds since load; `timeBase()` → the base
   seconds-since-midnight at load; `nowSeconds()` → current base seconds.
-- `hands()` → `{minute, hour}` in radians (convention: positive rotation
-  is counter-clockwise as seen from the front (+z), so the clock hands,
-  which turn clockwise, have negative angles whose magnitude grows with
-  time).
+- `hands()` → `{minute, hour, second}` in radians (convention: positive
+  rotation is counter-clockwise as seen from the front (+z), so the clock
+  hands, which turn clockwise, have negative angles whose magnitude grows
+  with time; `second` steps exactly one second's worth of rotation at each
+  whole-second crossing, `= -(2π/60)·floor(S)`).
 - `pendulum()` → `{angle, amplitude, period}` (period is exactly 2 s);
   `pendulumBob()` → world `{x, y, z}` of the bob centre.
 - `escapement()` → `{wheelAngle, teeth, beats, locked, beatProgress,
