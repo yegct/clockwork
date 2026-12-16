@@ -1,0 +1,83 @@
+{
+  "views": [
+    {
+      "name": "second-dial",
+      "query": "time=12:00:30&cam=dial",
+      "actions": [],
+      "probes": [
+        {
+          "label": "at load the second hand points at the 30-second mark",
+          "js": "(() => { const h = window.__demo.hands(); if (!h || typeof h.second !== 'number') return NaN; const T = 2 * Math.PI; const n = x => ((x % T) + T) % T; const want = n(-(Math.PI / 30) * (window.__demo.nowSeconds() % 60)); const d = Math.abs(n(h.second) - want); return Math.min(d, T - d); })()",
+          "max": 0.05
+        }
+      ],
+      "regions": [
+        {
+          "label": "the silver second hand's blade is drawn below the centre, brighter than the brass ring beside it",
+          "x0": 0.487,
+          "y0": 0.54,
+          "x1": 0.513,
+          "y1": 0.85,
+          "minTexture": 0.04,
+          "meanMin": [5, 5, 5],
+          "meanMax": [252, 252, 252],
+          "brighterThan": { "x0": 0.66, "y0": 0.4, "x1": 0.735, "y1": 0.6, "by": 5 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "second-step",
+      "query": "time=12:00:30&cam=dial",
+      "actions": [
+        { "js": "window.__s0 = window.__demo.hands().second; window.__b0 = window.__demo.escapement().beats; window.__m0 = window.__demo.hands().minute;" },
+        { "step": 1 },
+        { "js": "window.__s1 = window.__demo.hands().second; window.__b1 = window.__demo.escapement().beats; window.__m1 = window.__demo.hands().minute;" }
+      ],
+      "probes": [
+        {
+          "label": "one beat of the escapement has elapsed",
+          "js": "window.__b1 - window.__b0 === 1",
+          "truthy": true
+        },
+        {
+          "label": "one beat moves the second hand exactly one second's worth (pi/30 rad)",
+          "js": "Math.abs((window.__s1 - window.__s0) + Math.PI / 30) < 1e-4",
+          "truthy": true
+        },
+        {
+          "label": "after the beat the hand points at the 31-second mark",
+          "js": "(() => { const T = 2 * Math.PI; const n = x => ((x % T) + T) % T; const want = n(-(Math.PI / 30) * (window.__demo.nowSeconds() % 60)); const d = Math.abs(n(window.__demo.hands().second) - want); return Math.min(d, T - d); })()",
+          "max": 0.05
+        },
+        {
+          "label": "the minute hand still advances exactly one minute per beat",
+          "js": "Math.abs((window.__m1 - window.__m0) + Math.PI / 1800) < 1e-5",
+          "truthy": true
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "second-minute",
+      "query": "time=12:00:30&cam=dial",
+      "actions": [
+        { "js": "window.__a0 = window.__demo.hands().second;" },
+        { "step": 60 },
+        { "js": "window.__a1 = window.__demo.hands().second;" }
+      ],
+      "probes": [
+        {
+          "label": "60 s of stepping moves the second hand exactly one revolution (2 pi rad)",
+          "js": "Math.abs((window.__a1 - window.__a0) + 2 * Math.PI) < 1e-3",
+          "truthy": true
+        },
+        {
+          "label": "and it points at the same seconds mark as before",
+          "js": "(() => { const T = 2 * Math.PI; const n = x => ((x % T) + T) % T; const d = Math.abs(n(window.__a1) - n(window.__a0)); return Math.min(d, T - d); })()",
+          "max": 0.05
+        }
+      ]
+    }
+  ]
+}
