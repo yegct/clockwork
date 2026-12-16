@@ -1,0 +1,144 @@
+{
+  "views": [
+    {
+      "name": "weight-cycle",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__w0 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "step": 60 },
+        { "js": "window.__w1 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "step": 60 },
+        { "js": "window.__w2 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "js": "window.__wb = window.__demo.weightHeight()" },
+        { "step": 30 },
+        { "js": "window.__w330 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "js": "window.__wt = window.__demo.weightHeight()" },
+        { "js": "for (let i = 0; i < 15; i++) window.__demo.step(120)" },
+        { "js": "window.__wmid = window.__demo.weightHeight()" },
+        { "js": "for (let i = 0; i < 16; i++) window.__demo.step(120)" },
+        { "js": "window.__wend = window.__demo.weightHeight()" }
+      ],
+      "probes": [
+        { "label": "the weight descends steadily from its load position", "js": "window.__w0 - window.__w2", "min": 0.015 },
+        { "label": "the drop is steady over equal times", "js": "Math.abs((window.__w0 - window.__w1) - (window.__w1 - window.__w2))", "max": 0.002 },
+        { "label": "one full drop takes one full hour of clock time", "js": "(window.__w0 - window.__w2) / (window.__wt - window.__wb)", "min": 0.045, "max": 0.09 },
+        { "label": "the load position is 55/60 of the way down the path", "js": "(window.__wt - window.__w0) / (window.__wt - window.__wb)", "min": 0.86, "max": 1.0 },
+        { "label": "the lift brings the weight back to the top of its path", "js": "window.__wt - window.__wb", "min": 0.05 },
+        { "label": "the lift completes within about half a minute of the bottom", "js": "(window.__w330 - window.__wb) / (window.__wt - window.__wb)", "min": 0.8 },
+        { "label": "a full hour of drop follows the lift, so the cycle repeats", "js": "(window.__wt - window.__wmid) / (window.__wt - window.__wb)", "min": 0.4, "max": 0.65 },
+        { "label": "after the second drop the weight is back at the top", "js": "(window.__wt - window.__wend) / (window.__wt - window.__wb)", "max": 0.06 }
+      ],
+      "regions": [
+        {
+          "label": "the cord and weight column stays drawn beside the movement",
+          "x0": 0.44, "y0": 0.55, "x1": 0.62, "y1": 0.97,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 2 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "lift-clock",
+      "query": "time=12:00",
+      "actions": [
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "js": "window.__b0 = window.__demo.escapement().beats; window.__m0 = window.__demo.hands().minute; window.__t0 = window.__demo.simTime(); window.__w0 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 30 },
+        { "js": "window.__b1 = window.__demo.escapement().beats; window.__m1 = window.__demo.hands().minute; window.__t1 = window.__demo.simTime(); window.__w1 = window.__demo.weightHeight()" }
+      ],
+      "probes": [
+        { "label": "the beats keep counting through the bottom and the lift", "js": "Math.abs((window.__b1 - window.__b0) - (window.__t1 - window.__t0))", "max": 1.5 },
+        { "label": "the minute hand keeps turning through the lift", "js": "Math.abs((window.__m1 - window.__m0) + 2 * Math.PI * (window.__t1 - window.__t0) / 3600)", "max": 0.002 },
+        { "label": "the weight rose through its lift inside this window", "js": "window.__w1 - window.__w0", "min": 0.05 },
+        { "label": "the window really advanced 150 s of simulation", "js": "window.__t1 - window.__t0", "min": 149, "max": 151 }
+      ]
+    },
+    {
+      "name": "weight-low",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__w0 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "js": "window.__wEnd = window.__demo.weightHeight()" }
+      ],
+      "probes": [
+        { "label": "the weight has descended to the bottom of its path", "js": "window.__w0 - window.__wEnd", "min": 0.015 }
+      ],
+      "regions": [
+        {
+          "label": "the cord and weight column stays drawn beside the movement",
+          "x0": 0.44, "y0": 0.55, "x1": 0.62, "y1": 0.97,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 2 }
+        },
+        {
+          "label": "the weight hangs low in the lower frame at the bottom of its path",
+          "x0": 0.45, "y0": 0.82, "x1": 0.6, "y1": 0.97,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 6 }
+        }
+      ],
+      "keep": true
+    },
+    {
+      "name": "weight-high",
+      "query": "time=12:00",
+      "actions": [
+        { "js": "window.__w0 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 30 },
+        { "step": 30 },
+        { "step": 30 },
+        { "js": "window.__wEnd = window.__demo.weightHeight()" }
+      ],
+      "probes": [
+        { "label": "the weight hangs at the top of its path after the lift", "js": "window.__wEnd - window.__w0", "min": 0.03 }
+      ],
+      "regions": [
+        {
+          "label": "the cord and weight column stays drawn beside the movement",
+          "x0": 0.44, "y0": 0.55, "x1": 0.62, "y1": 0.97,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 2 }
+        }
+      ]
+    },
+    {
+      "name": "weight-close",
+      "query": "time=12:00&cam=free&pos=2.2,0.6,2.6&target=0.84,-0.6,0.1",
+      "actions": [
+        { "js": "window.__w0 = window.__demo.weightHeight()" },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "step": 60 },
+        { "js": "window.__wEnd = window.__demo.weightHeight()" }
+      ],
+      "probes": [
+        { "label": "the weight has descended to the bottom of its path", "js": "window.__w0 - window.__wEnd", "min": 0.015 }
+      ],
+      "regions": [
+        {
+          "label": "the weight is drawn close up with the cord running into its neck",
+          "x0": 0.35, "y0": 0.4, "x1": 0.7, "y1": 0.95,
+          "brighterThan": { "x0": 0.02, "y0": 0.02, "x1": 0.12, "y1": 0.12, "by": 5 }
+        }
+      ]
+    }
+  ]
+}

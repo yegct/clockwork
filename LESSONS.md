@@ -24,6 +24,9 @@ Facts about the platform learnt during this run, for future tasks.
 - (harness) A probe's numeric bounds compare the returned value as-is: NaN
   fails min/max/equals, but a sentinel like -999 silently satisfies a max-only
   bound — guard a missing value with NaN, not a sentinel.
+- (harness) `harness check --draft` saves a task's own view shots under
+  `scratch/checks/<task>/draft/shots/<view>.png` without the `tNNN-` prefix;
+  regression shots keep their prefix, and accepted views gain it.
 - (three.js) A smooth metal face mirrors `scene.environment` along the view's
   reflection: a vertical blade seen square-on reflects what is behind the
   camera, so the same polished metal reads bright from one preset and grey

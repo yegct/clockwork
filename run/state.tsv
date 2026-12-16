@@ -214,3 +214,7 @@
 2026-12-16T01:08:17.021Z	t014	accepted	attempt=1;secs=1496;est=1.5
 2026-12-16T01:09:49.229Z	t014	phase	phase=replan;secs=92;in=17594;out=1732;exit=0;steps=9;tools=10;ctxMax=19013;compactions=0;reasoning=0.46;tps=31;longestStep=16;checks=0;ppTps=533;srvTps=31.1;drafted=1490;accepted=920
 2026-12-16T01:09:49.246Z	t014	replanned	added=0;dropped=0;notes=
+2026-12-16T01:09:49.438Z	t015	started	est=1.5;base=1de28c79beef214c9129afdd7576521c1f9e42ff;title=The weight descends and is lifted again
+2026-12-16T01:42:12.564Z	t015	phase	phase=plan;secs=1943;in=45196;out=51215;exit=0;steps=24;tools=32;ctxMax=108138;compactions=0;reasoning=0.89;tps=28;longestStep=588;checks=2;ppTps=432;srvTps=29.1;drafted=54160;accepted=32350
+2026-12-16T01:42:12.585Z	t015	locked	sha256:a0cbfc443b19b29ca1340d63f8168c13e68a6c8b71bc18edfc82541e07947779
+2026-12-16T01:42:12.585Z	t015	retired	view=t004-weight-still;measure=weight%20height%20never%20changes%20across%20120%20s%20of%20simulated%20time

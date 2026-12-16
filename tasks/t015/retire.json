@@ -1,0 +1,7 @@
+[
+  {
+    "view": "t004-weight-still",
+    "measure": "weight height never changes across 120 s of simulated time",
+    "reason": "t015 ends the weight's fixed height: it descends steadily, so across 120 s of stepping its height changes by a measurable amount (about 1/30 of the drop)"
+  }
+]
