@@ -95,7 +95,8 @@ URL parameters (all optional; documented here as the harness requires):
   every wheel and pinion; `meshReport()` → `{pairs, worstMisalignment}`
   computed from the current angles (tooth-into-gap alignment error per
   meshing pair, worst over pairs).
-- `weightHeight()` → current y of the weight (constant by design).
+- `weightHeight()` → current world y of the weight (it descends and is
+  lifted again on a cycle — a pure function of simulation time, §6).
 - `presets()` → list of preset names; `preset(name)` → glides the camera
   to that preset (same as clicking its button), returns the target pose.
 - `sound()` → `{muted, state, ticks, tocks, volume}` (`state` = AudioContext
@@ -240,9 +241,16 @@ solver against its pinion, then the beat function (Section 5) steps it.
   `receiveShadow`. Frame plates/bridges: dark brass bars/cock plates with
   pivot bosses carrying the arbors; a few pillars for the skeleton look.
 - Drum: cylinder with a subtle flange; cord: thin dark cylinder from drum
-  down to the weight (straight run beside the movement); weight: polished
-  brass lathe profile (classical bob shape with neck), **fixed height**
-  (its y never changes — no descent, no winding).
+  down to the weight (straight run beside the movement), re-endpointed
+  drum-to-weight-neck every frame so it stays attached as the run lengthens
+  and shortens; weight: polished brass lathe profile (classical bob shape
+  with neck) whose height is a pure function of simulation time
+  (`weightYAt(t)`, t015): starts 55/60 of the way down at load, descends
+  the full path (1.1 world units, top = the old rest height −0.22) over
+  3600 s of clock time, is lifted linearly back to the top over 30 s at the
+  bottom, then drops again, cycling. No winding. The shadow camera is
+  fitted once at boot to the weight's whole travel (a `pathBox` override
+  in `fitShadowCamera`), without growing the fitted bounds.
 - Chapter ring: open brass ring (extruded annulus or lathe) in front of the
   movement: 12 hour marks (batons) + 60 minute ticks (InstancedMesh of
   small boxes). Hour + minute hands: extruded tapered shapes (minute
@@ -333,7 +341,7 @@ The finished demo, checkable against `DESIGN.md`:
 2. A skeleton regulator clock is shown: slender dark backplate with frame
    plates, a train of meshing brass wheels on darkened steel arbors, the
    drive drum with cord at the top running down to a polished brass weight
-   hanging at rest beside the movement, an escape wheel engaged by an
+   hanging beside the movement, an escape wheel engaged by an
    anchor (two pallets on a shaft, crutch linking to the pendulum), and a
    pendulum with a polished lens-shaped bob swinging below the movement.
 3. An open brass chapter ring in front of the movement carries hour marks
@@ -352,8 +360,10 @@ The finished demo, checkable against `DESIGN.md`:
    same clock (verifiable: `step(1)` ⇒ `beats` +1 and escape wheel exactly
    one tooth-space more; `step(3600)` ⇒ minute hand exactly one
    revolution).
-7. The weight hangs at a fixed height throughout; no winding or rewinding
-   exists.
+7. The weight descends steadily as the clock runs (one full hour's worth of
+   travel, starting near the bottom at load) and is quietly lifted back to
+   the top over half a minute at the bottom, then cycles; the cord stays
+   attached throughout; no winding or rewinding exists.
 8. Mood: near-black background with a deep vignette at the edges; one
    strong key light raking across the movement casting crisp gear-shaped
    shadows on the backplate; nothing decorative beyond movement,
