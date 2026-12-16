@@ -12,7 +12,7 @@
 // arbor stub meet the hands' tubes.
 
 import * as THREE from 'three';
-import { brass, polishedBrass, darkSteel } from './materials.js';
+import { brass, polishedBrass, darkSteel, silver } from './materials.js';
 
 const RING_OUTER = 0.8;
 const RING_INNER = 0.66;
@@ -28,15 +28,11 @@ const MINUTE_TUBE = { radius: 0.014, z0: RING_DEPTH / 2, z1: 0.106 };
 const HOUR_HAND_Z = 0.064;
 const MINUTE_HAND_Z = 0.112;
 
-// Shared brass / polished brass / darkened steel come from materials.js
-// (same values as before the refactor — the dial looks unchanged).
-
-// Brighter steel just for the hands, so they read against the brass.
-const handSteel = new THREE.MeshStandardMaterial({
-  color: 0x9ba1ab,
-  metalness: 0.5,
-  roughness: 0.32,
-});
+// Shared brass / polished brass / darkened steel / silver come from
+// materials.js. The hands and the minute hand's centre cap are silver
+// (t013): brighter, cooler and more reflective than the brass ring, so
+// they stand out against it; the ring, marks and tubes keep their
+// materials, and only the material changed — shapes and positions did not.
 
 // --- shapes ---------------------------------------------------------------
 
@@ -156,7 +152,7 @@ export function createDial() {
   // Hour hand on its own (thicker, shorter) tube; behind the minute hand.
   const hourPivot = new THREE.Group();
   hourPivot.add(tube(HOUR_TUBE.radius, HOUR_TUBE.z0, HOUR_TUBE.z1, darkSteel));
-  const hourHand = new THREE.Mesh(hourHandGeometry(), handSteel);
+  const hourHand = new THREE.Mesh(hourHandGeometry(), silver);
   hourHand.position.z = HOUR_HAND_Z;
   hourHand.castShadow = true;
   hourPivot.add(hourHand);
@@ -165,13 +161,13 @@ export function createDial() {
   // Minute hand on a thinner, longer tube, with a centre cap on top.
   const minutePivot = new THREE.Group();
   minutePivot.add(tube(MINUTE_TUBE.radius, MINUTE_TUBE.z0, MINUTE_TUBE.z1, darkSteel));
-  const minuteHand = new THREE.Mesh(minuteHandGeometry(), handSteel);
+  const minuteHand = new THREE.Mesh(minuteHandGeometry(), silver);
   minuteHand.position.z = MINUTE_HAND_Z;
   minuteHand.castShadow = true;
   minutePivot.add(minuteHand);
   const cap = new THREE.Mesh(
     new THREE.CylinderGeometry(0.019, 0.019, 0.01, 24).rotateX(Math.PI / 2),
-    handSteel,
+    silver,
   );
   cap.position.z = MINUTE_HAND_Z + 0.01;
   cap.castShadow = true;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createClock, minuteAngle, hourAngle } from './time.js';
+import { brass, darkSteel, silver } from './materials.js';
 import { createDial } from './dial.js';
 import { createMovement, ARBORS } from './movement.js';
 import { createPendulum } from './pendulum.js';
@@ -306,6 +307,25 @@ const demo = {
   // Flip the mute (the same path as the speaker button); returns the new
   // state object.
   toggleSound: () => audio.toggle(),
+  // The dial's materials (t013): {hands, brass, tube} — the hands' silver,
+  // the chapter ring's brass and the hands' tubes' darkened steel — each
+  // {color: [r, g, b] as 8-bit sRGB channels, metalness, roughness}, read
+  // live from the shared material instances.
+  materials: () => {
+    const describe = (m) => {
+      const hex = m.color.getHex(); // sRGB by default in r187
+      return {
+        color: [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255],
+        metalness: m.metalness,
+        roughness: m.roughness,
+      };
+    };
+    return {
+      hands: describe(silver),
+      brass: describe(brass),
+      tube: describe(darkSteel),
+    };
+  },
   // Lighting/mood state (t009): the shadow setup, tone mapping, environment,
   // background, shadow-caster/receiver counts, the fitted shadow camera's
   // ortho bounds and the vignette overlay's presence and styling.
