@@ -117,6 +117,9 @@ function minuteAngle(S) {
 function hourAngle(S) {
   return -TWO_PI * S / SECONDS_PER_TWELVE_HOURS;
 }
+function secondAngle(S) {
+  return -TWO_PI * Math.floor(S) / 60;
+}
 function createClock(params2) {
   const override = parseTimeParam(params2.get("time"));
   const timeBase = override !== null ? override : localSecondsSinceMidnight(/* @__PURE__ */ new Date());
@@ -139,13 +142,14 @@ function createClock(params2) {
     /** Hand angles (radians, unwrapped, clockwise-negative). */
     hands() {
       const S = this.now;
-      return { minute: minuteAngle(S), hour: hourAngle(S) };
+      return {
+        minute: minuteAngle(S),
+        hour: hourAngle(S),
+        second: secondAngle(S)
+      };
     }
   };
 }
-
-// src/dial.js
-import * as THREE2 from "three";
 
 // src/materials.js
 import * as THREE from "three";
@@ -159,6 +163,11 @@ var polishedBrass = new THREE.MeshStandardMaterial({
   metalness: 1,
   roughness: 0.12
 });
+var silver = new THREE.MeshStandardMaterial({
+  color: 14738666,
+  metalness: 1,
+  roughness: 0.3
+});
 var darkSteel = new THREE.MeshStandardMaterial({
   color: 4408909,
   metalness: 0.9,
@@ -171,6 +180,7 @@ var darkPlate = new THREE.MeshStandardMaterial({
 });
 
 // src/dial.js
+import * as THREE2 from "three";
 var RING_OUTER = 0.8;
 var RING_INNER = 0.66;
 var RING_DEPTH = 0.03;
@@ -180,13 +190,10 @@ var BATON_SIZE = [0.026, 0.125, 9e-3];
 var MARK_BACK_Z = RING_DEPTH / 2 + 5e-4;
 var HOUR_TUBE = { radius: 0.022, z0: RING_DEPTH / 2, z1: 0.058 };
 var MINUTE_TUBE = { radius: 0.014, z0: RING_DEPTH / 2, z1: 0.106 };
+var SECOND_TUBE = { radius: 75e-4, z0: RING_DEPTH / 2, z1: 0.16 };
 var HOUR_HAND_Z = 0.064;
 var MINUTE_HAND_Z = 0.112;
-var handSteel = new THREE2.MeshStandardMaterial({
-  color: 10199467,
-  metalness: 0.5,
-  roughness: 0.32
-});
+var SECOND_HAND_Z = 0.166;
 function annulusGeometry(outer, inner, depth) {
   const shape = new THREE2.Shape();
   shape.absarc(0, 0, outer, 0, Math.PI * 2, false);
@@ -239,6 +246,27 @@ function hourHandGeometry() {
   geo.translate(0, 0, -5e-3);
   return geo;
 }
+function secondHandGeometry() {
+  const s = new THREE2.Shape();
+  s.moveTo(0, -0.135);
+  s.lineTo(0.013, -0.108);
+  s.lineTo(0.013, -0.086);
+  s.lineTo(8e-3, -0.045);
+  s.lineTo(9e-3, 0.12);
+  s.lineTo(75e-4, 0.45);
+  s.lineTo(55e-4, 0.68);
+  s.lineTo(0, 0.72);
+  s.lineTo(-55e-4, 0.68);
+  s.lineTo(-75e-4, 0.45);
+  s.lineTo(-9e-3, 0.12);
+  s.lineTo(-8e-3, -0.045);
+  s.lineTo(-0.013, -0.086);
+  s.lineTo(-0.013, -0.108);
+  s.closePath();
+  const geo = new THREE2.ExtrudeGeometry(s, { depth: 8e-3, bevelEnabled: false });
+  geo.translate(0, 0, -4e-3);
+  return geo;
+}
 function placeMarks(mesh, count, radius, z) {
   const dummy = new THREE2.Object3D();
   for (let k = 0; k < count; k++) {
@@ -284,26 +312,42 @@ function createDial() {
   group.add(batons);
   const hourPivot = new THREE2.Group();
   hourPivot.add(tube(HOUR_TUBE.radius, HOUR_TUBE.z0, HOUR_TUBE.z1, darkSteel));
-  const hourHand = new THREE2.Mesh(hourHandGeometry(), handSteel);
+  const hourHand = new THREE2.Mesh(hourHandGeometry(), silver);
   hourHand.position.z = HOUR_HAND_Z;
   hourHand.castShadow = true;
   hourPivot.add(hourHand);
   group.add(hourPivot);
   const minutePivot = new THREE2.Group();
   minutePivot.add(tube(MINUTE_TUBE.radius, MINUTE_TUBE.z0, MINUTE_TUBE.z1, darkSteel));
-  const minuteHand = new THREE2.Mesh(minuteHandGeometry(), handSteel);
+  const minuteHand = new THREE2.Mesh(minuteHandGeometry(), silver);
   minuteHand.position.z = MINUTE_HAND_Z;
   minuteHand.castShadow = true;
   minutePivot.add(minuteHand);
   const cap = new THREE2.Mesh(
     new THREE2.CylinderGeometry(0.019, 0.019, 0.01, 24).rotateX(Math.PI / 2),
-    handSteel
+    silver
   );
   cap.position.z = MINUTE_HAND_Z + 0.01;
   cap.castShadow = true;
   minutePivot.add(cap);
   group.add(minutePivot);
-  return { group, minutePivot, hourPivot };
+  const secondPivot = new THREE2.Group();
+  secondPivot.add(
+    tube(SECOND_TUBE.radius, SECOND_TUBE.z0, SECOND_TUBE.z1, darkSteel)
+  );
+  const secondHand = new THREE2.Mesh(secondHandGeometry(), silver);
+  secondHand.position.z = SECOND_HAND_Z;
+  secondHand.castShadow = true;
+  secondPivot.add(secondHand);
+  const secondCap = new THREE2.Mesh(
+    new THREE2.CylinderGeometry(0.011, 0.011, 8e-3, 24).rotateX(Math.PI / 2),
+    silver
+  );
+  secondCap.position.z = SECOND_HAND_Z + 8e-3;
+  secondCap.castShadow = true;
+  secondPivot.add(secondCap);
+  group.add(secondPivot);
+  return { group, minutePivot, hourPivot, secondPivot };
 }
 
 // src/movement.js
@@ -682,6 +726,22 @@ var WRAP_TUBE = 8e-3;
 var CORD_R = 75e-4;
 var CORD_X = ARBORS.drum[0] + WRAP_R + WRAP_TUBE;
 var WEIGHT_TOP_Y = -0.22;
+var WEIGHT_DROP = 1.1;
+var DROP_SECONDS = 3600;
+var LIFT_SECONDS = 30;
+var LOAD_FRACTION = 55 / 60;
+var WEIGHT_BOTTOM_Y = WEIGHT_TOP_Y - WEIGHT_DROP;
+var WEIGHT_LOAD_Y = WEIGHT_TOP_Y - LOAD_FRACTION * WEIGHT_DROP;
+var WEIGHT_RATE = WEIGHT_DROP / DROP_SECONDS;
+function weightYAt(t) {
+  const firstDrop = DROP_SECONDS * (1 - LOAD_FRACTION);
+  if (t < firstDrop) return WEIGHT_LOAD_Y - WEIGHT_RATE * t;
+  const u = (t - firstDrop) % (DROP_SECONDS + LIFT_SECONDS);
+  if (u <= LIFT_SECONDS) {
+    return WEIGHT_BOTTOM_Y + WEIGHT_DROP / LIFT_SECONDS * u;
+  }
+  return WEIGHT_TOP_Y - WEIGHT_RATE * (u - LIFT_SECONDS);
+}
 var PILLAR_POSITIONS = [
   [-0.62, 0.95],
   [0.62, 0.95],
@@ -793,18 +853,23 @@ function createMovement(timeBase) {
   }
   group.add(arborMount(ARBORS.motion[0], ARBORS.motion[1], 0.045, 0.03, 0.016, -0.015));
   const cordTop = dy;
-  const cordBottom = WEIGHT_TOP_Y - 0.01;
   const cord = new THREE4.Mesh(
-    new THREE4.CylinderGeometry(CORD_R, CORD_R, cordTop - cordBottom, 10),
+    new THREE4.CylinderGeometry(CORD_R, CORD_R, 1, 10),
     cordMaterial()
   );
-  cord.position.set(CORD_X, (cordTop + cordBottom) / 2, DRUM.z);
+  cord.position.set(CORD_X, 0, DRUM.z);
   cord.castShadow = true;
   group.add(cord);
   const weight = new THREE4.Mesh(weightGeometry(), polishedBrass);
-  weight.position.set(CORD_X, WEIGHT_TOP_Y, DRUM.z);
+  weight.position.set(CORD_X, weightYAt(0), DRUM.z);
   weight.castShadow = true;
   group.add(weight);
+  function endpointCord(weightY) {
+    const cordBottom = weightY - 0.01;
+    cord.scale.y = cordTop - cordBottom;
+    cord.position.y = (cordTop + cordBottom) / 2;
+  }
+  endpointCord(weight.position.y);
   const pillar = PILLAR_POSITIONS[1];
   const pillarAngle = Math.atan2(
     pillar[1] - ARBORS.drum[1],
@@ -812,7 +877,24 @@ function createMovement(timeBase) {
   );
   const train = createTrain({ arbors: ARBORS, timeBase, pillarAngle });
   group.add(train.group);
-  return { group, train, weightHeight: () => weight.position.y };
+  weight.geometry.computeBoundingBox();
+  const shadowPath = {
+    mesh: weight,
+    minY: WEIGHT_BOTTOM_Y + weight.geometry.boundingBox.min.y,
+    maxY: WEIGHT_TOP_Y + weight.geometry.boundingBox.max.y
+  };
+  return {
+    group,
+    train,
+    /** Current y of the weight's top — a pure function of sim time. */
+    weightHeight: () => weight.position.y,
+    /** Advance the weight and the cord to simulation time t. */
+    update(t) {
+      weight.position.y = weightYAt(t);
+      endpointCord(weight.position.y);
+    },
+    shadowPath
+  };
 }
 var _cord = null;
 function cordMaterial() {
@@ -1451,7 +1533,7 @@ key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
 key.shadow.bias = -5e-4;
 scene.add(key);
-function fitShadowCamera(light, root) {
+function fitShadowCamera(light, root, pathBox) {
   const cam = light.shadow.camera;
   cam.position.copy(light.position);
   cam.lookAt(light.target.position);
@@ -1465,6 +1547,10 @@ function fitShadowCamera(light, root) {
     if (!o.isMesh || !o.geometry) return;
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
     worldBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (pathBox && o === pathBox.mesh) {
+      worldBox.min.y = Math.min(worldBox.min.y, pathBox.minY);
+      worldBox.max.y = Math.max(worldBox.max.y, pathBox.maxY);
+    }
     for (let i = 0; i < 8; i++) {
       v.set(
         i & 1 ? worldBox.max.x : worldBox.min.x,
@@ -1501,7 +1587,7 @@ var escapement = createEscapement({
   timeBase: clock.timeBase
 });
 scene.add(escapement.group);
-fitShadowCamera(key, scene);
+fitShadowCamera(key, scene, movement.shadowPath);
 var presetRig = createPresetRig({
   camera,
   controls,
@@ -1514,6 +1600,8 @@ function updateScene(t) {
   const S = clock.timeBase + t;
   dial.minutePivot.rotation.z = minuteAngle(S);
   dial.hourPivot.rotation.z = hourAngle(S);
+  dial.secondPivot.rotation.z = secondAngle(S);
+  movement.update(t);
   movement.train.update(S);
   pendulum.update(S);
   escapement.update(S);
@@ -1566,10 +1654,13 @@ var demo = {
   // Current base seconds: S = S0 + simTime.
   nowSeconds: () => clock.now,
   // Hand angles in radians, unwrapped (magnitude grows with time); negative
-  // is clockwise as seen from the front.
+  // is clockwise as seen from the front. The second hand's angle steps: it
+  // moves exactly one second's worth (π/30 rad) at each whole-second crossing
+  // of S — the escapement's beat — one revolution per minute (t014).
   hands: () => clock.hands(),
-  // Current y of the hanging weight — constant by design (no descent,
-  // no winding).
+  // Current y of the hanging weight (t015): descends steadily as the clock
+  // runs, lifted back to the top at the bottom; a pure function of
+  // simulation time, exposed so checks can watch the cycle.
   weightHeight: () => movement.weightHeight(),
   // Pendulum state: {angle, amplitude, period}. The swing is θ = A·sin(π·S)
   // — a pure function of the displayed time S: period exactly 2 s, zero
@@ -1600,6 +1691,25 @@ var demo = {
   // Flip the mute (the same path as the speaker button); returns the new
   // state object.
   toggleSound: () => audio.toggle(),
+  // The dial's materials (t013): {hands, brass, tube} — the hands' silver,
+  // the chapter ring's brass and the hands' tubes' darkened steel — each
+  // {color: [r, g, b] as 8-bit sRGB channels, metalness, roughness}, read
+  // live from the shared material instances.
+  materials: () => {
+    const describe = (m) => {
+      const hex = m.color.getHex();
+      return {
+        color: [hex >> 16 & 255, hex >> 8 & 255, hex & 255],
+        metalness: m.metalness,
+        roughness: m.roughness
+      };
+    };
+    return {
+      hands: describe(silver),
+      brass: describe(brass),
+      tube: describe(darkSteel)
+    };
+  },
   // Lighting/mood state (t009): the shadow setup, tone mapping, environment,
   // background, shadow-caster/receiver counts, the fitted shadow camera's
   // ortho bounds and the vignette overlay's presence and styling.
