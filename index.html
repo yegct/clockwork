@@ -1,0 +1,1761 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clockwork</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #050506;
+    overflow: hidden;
+  }
+  canvas { display: block; }
+  /* Deep vignette (t009): a DOM overlay above the canvas — transparent at
+     the centre, ~55% black at the corners. It sits above tone mapping, costs
+     nothing per frame, and never takes pointer events from the orbit. */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 50%,
+      rgba(0, 0, 0, 0) 45%,
+      rgba(0, 0, 0, 0.55) 100%
+    );
+  }
+  /* Preset buttons (t010): a compact dark row bottom-centre — the kept
+     views measure the corners, so both stay clear. The container takes no
+     pointer events (drags in the gaps still orbit); the buttons themselves
+     do, and since they are not inside the canvas, their events never reach
+     OrbitControls. */
+  #presets {
+    position: fixed;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+    pointer-events: none;
+  }
+  #presets button {
+    pointer-events: auto;
+    background: rgba(17, 17, 20, 0.82);
+    color: #9a9aa2;
+    border: 1px solid rgba(130, 130, 140, 0.28);
+    border-radius: 4px;
+    font: 11px/1.5 system-ui, sans-serif;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  #presets button:hover {
+    color: #d9d9df;
+    border-color: rgba(170, 170, 180, 0.45);
+  }
+</style>
+</head>
+<body>
+<div id="vignette"></div>
+<div id="presets">
+  <button type="button" data-preset="movement">Movement</button>
+  <button type="button" data-preset="escapement">Escapement</button>
+  <button type="button" data-preset="dial">Dial</button>
+  <button type="button" data-preset="pendulum">Pendulum</button>
+  <!-- Speaker toggle (t011): same row, but no data-preset — sound.js owns
+       it. Its label and aria-pressed follow the mute state. -->
+  <button type="button" id="sound" aria-pressed="false">Sound: on</button>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js": "sha384-T/E3B9AvPtLn5PKD7aTSFqizQcA4kHDfU0lub7u0fvM4w9BMGcSb3yI7r5LqMAMn",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js": "sha384-ZVBN/wmVxgX0mUGjFJXakzzdZrAF4g4aHfKyusbjoF0WsVXSoGpeM/qRaVnXtaFo",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB"
+  }
+}
+</script>
+<script type="module">
+// src/main.js
+import * as THREE8 from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+// src/time.js
+var TWO_PI = Math.PI * 2;
+var SECONDS_PER_HOUR = 3600;
+var SECONDS_PER_TWELVE_HOURS = 43200;
+function parseTimeParam(raw) {
+  if (raw == null) return null;
+  const s = String(raw).trim();
+  const hms = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(s);
+  if (hms) {
+    const h = Number(hms[1]);
+    const m = Number(hms[2]);
+    const sec = hms[3] === void 0 ? 0 : Number(hms[3]);
+    if (m > 59 || sec > 59) return null;
+    return h * 3600 + m * 60 + sec;
+  }
+  if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
+  return null;
+}
+function localSecondsSinceMidnight(date) {
+  return date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds() + date.getMilliseconds() / 1e3;
+}
+function minuteAngle(S) {
+  return -TWO_PI * S / SECONDS_PER_HOUR;
+}
+function hourAngle(S) {
+  return -TWO_PI * S / SECONDS_PER_TWELVE_HOURS;
+}
+function secondAngle(S) {
+  return -TWO_PI * Math.floor(S) / 60;
+}
+function createClock(params2) {
+  const override = parseTimeParam(params2.get("time"));
+  const timeBase = override !== null ? override : localSecondsSinceMidnight(/* @__PURE__ */ new Date());
+  let simTime = 0;
+  return {
+    timeBase,
+    get simTime() {
+      return simTime;
+    },
+    advance(seconds) {
+      simTime += seconds;
+    },
+    setSimTime(seconds) {
+      simTime = seconds;
+    },
+    /** Displayed time: seconds-since-midnight, S = S0 + t. */
+    get now() {
+      return timeBase + simTime;
+    },
+    /** Hand angles (radians, unwrapped, clockwise-negative). */
+    hands() {
+      const S = this.now;
+      return {
+        minute: minuteAngle(S),
+        hour: hourAngle(S),
+        second: secondAngle(S)
+      };
+    }
+  };
+}
+
+// src/materials.js
+import * as THREE from "three";
+var brass = new THREE.MeshStandardMaterial({
+  color: 13214283,
+  metalness: 0.85,
+  roughness: 0.35
+});
+var polishedBrass = new THREE.MeshStandardMaterial({
+  color: 14201436,
+  metalness: 1,
+  roughness: 0.12
+});
+var silver = new THREE.MeshStandardMaterial({
+  color: 14738666,
+  metalness: 1,
+  roughness: 0.3
+});
+var darkSteel = new THREE.MeshStandardMaterial({
+  color: 4408909,
+  metalness: 0.9,
+  roughness: 0.45
+});
+var darkPlate = new THREE.MeshStandardMaterial({
+  color: 3158068,
+  metalness: 0.12,
+  roughness: 0.8
+});
+
+// src/dial.js
+import * as THREE2 from "three";
+var RING_OUTER = 0.8;
+var RING_INNER = 0.66;
+var RING_DEPTH = 0.03;
+var TRACK_RADIUS = 0.73;
+var TICK_SIZE = [0.012, 0.055, 7e-3];
+var BATON_SIZE = [0.026, 0.125, 9e-3];
+var MARK_BACK_Z = RING_DEPTH / 2 + 5e-4;
+var HOUR_TUBE = { radius: 0.022, z0: RING_DEPTH / 2, z1: 0.058 };
+var MINUTE_TUBE = { radius: 0.014, z0: RING_DEPTH / 2, z1: 0.106 };
+var SECOND_TUBE = { radius: 75e-4, z0: RING_DEPTH / 2, z1: 0.16 };
+var HOUR_HAND_Z = 0.064;
+var MINUTE_HAND_Z = 0.112;
+var SECOND_HAND_Z = 0.166;
+function annulusGeometry(outer, inner, depth) {
+  const shape = new THREE2.Shape();
+  shape.absarc(0, 0, outer, 0, Math.PI * 2, false);
+  const hole = new THREE2.Path();
+  hole.absarc(0, 0, inner, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+  const geo = new THREE2.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: false,
+    curveSegments: 96
+  });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+function minuteHandGeometry() {
+  const s = new THREE2.Shape();
+  s.moveTo(0, -0.095);
+  s.lineTo(0.016, -0.03);
+  s.lineTo(0.02, 0.075);
+  s.lineTo(0.021, 0.14);
+  s.lineTo(8e-3, 0.585);
+  s.lineTo(0, 0.66);
+  s.lineTo(-8e-3, 0.585);
+  s.lineTo(-0.021, 0.14);
+  s.lineTo(-0.02, 0.075);
+  s.lineTo(-0.016, -0.03);
+  s.closePath();
+  const geo = new THREE2.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false });
+  geo.translate(0, 0, -5e-3);
+  return geo;
+}
+function hourHandGeometry() {
+  const s = new THREE2.Shape();
+  s.moveTo(0, -0.08);
+  s.lineTo(0.014, -0.025);
+  s.lineTo(0.018, 0.05);
+  s.lineTo(0.03, 0.15);
+  s.lineTo(0.032, 0.2);
+  s.lineTo(0.016, 0.26);
+  s.lineTo(9e-3, 0.375);
+  s.lineTo(0, 0.44);
+  s.lineTo(-9e-3, 0.375);
+  s.lineTo(-0.016, 0.26);
+  s.lineTo(-0.032, 0.2);
+  s.lineTo(-0.03, 0.15);
+  s.lineTo(-0.018, 0.05);
+  s.lineTo(-0.014, -0.025);
+  s.closePath();
+  const geo = new THREE2.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false });
+  geo.translate(0, 0, -5e-3);
+  return geo;
+}
+function secondHandGeometry() {
+  const s = new THREE2.Shape();
+  s.moveTo(0, -0.135);
+  s.lineTo(0.013, -0.108);
+  s.lineTo(0.013, -0.086);
+  s.lineTo(8e-3, -0.045);
+  s.lineTo(9e-3, 0.12);
+  s.lineTo(75e-4, 0.45);
+  s.lineTo(55e-4, 0.68);
+  s.lineTo(0, 0.72);
+  s.lineTo(-55e-4, 0.68);
+  s.lineTo(-75e-4, 0.45);
+  s.lineTo(-9e-3, 0.12);
+  s.lineTo(-8e-3, -0.045);
+  s.lineTo(-0.013, -0.086);
+  s.lineTo(-0.013, -0.108);
+  s.closePath();
+  const geo = new THREE2.ExtrudeGeometry(s, { depth: 8e-3, bevelEnabled: false });
+  geo.translate(0, 0, -4e-3);
+  return geo;
+}
+function placeMarks(mesh, count, radius, z) {
+  const dummy = new THREE2.Object3D();
+  for (let k = 0; k < count; k++) {
+    const a = k * Math.PI * 2 / count;
+    dummy.position.set(Math.sin(a) * radius, Math.cos(a) * radius, z);
+    dummy.rotation.set(0, 0, -a);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(k, dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+function tube(radius, z0, z1, material) {
+  const geo = new THREE2.CylinderGeometry(radius, radius, z1 - z0, 24);
+  geo.rotateX(Math.PI / 2);
+  geo.translate(0, 0, (z0 + z1) / 2);
+  const mesh = new THREE2.Mesh(geo, material);
+  mesh.castShadow = true;
+  return mesh;
+}
+function createDial() {
+  const group = new THREE2.Group();
+  const ring = new THREE2.Mesh(annulusGeometry(RING_OUTER, RING_INNER, RING_DEPTH), brass);
+  ring.castShadow = true;
+  ring.receiveShadow = true;
+  group.add(ring);
+  const ticks = new THREE2.InstancedMesh(
+    new THREE2.BoxGeometry(...TICK_SIZE),
+    polishedBrass,
+    60
+  );
+  placeMarks(ticks, 60, TRACK_RADIUS, MARK_BACK_Z + TICK_SIZE[2] / 2);
+  ticks.castShadow = true;
+  ticks.receiveShadow = true;
+  group.add(ticks);
+  const batons = new THREE2.InstancedMesh(
+    new THREE2.BoxGeometry(...BATON_SIZE),
+    polishedBrass,
+    12
+  );
+  placeMarks(batons, 12, TRACK_RADIUS, MARK_BACK_Z + BATON_SIZE[2] / 2);
+  batons.castShadow = true;
+  batons.receiveShadow = true;
+  group.add(batons);
+  const hourPivot = new THREE2.Group();
+  hourPivot.add(tube(HOUR_TUBE.radius, HOUR_TUBE.z0, HOUR_TUBE.z1, darkSteel));
+  const hourHand = new THREE2.Mesh(hourHandGeometry(), silver);
+  hourHand.position.z = HOUR_HAND_Z;
+  hourHand.castShadow = true;
+  hourPivot.add(hourHand);
+  group.add(hourPivot);
+  const minutePivot = new THREE2.Group();
+  minutePivot.add(tube(MINUTE_TUBE.radius, MINUTE_TUBE.z0, MINUTE_TUBE.z1, darkSteel));
+  const minuteHand = new THREE2.Mesh(minuteHandGeometry(), silver);
+  minuteHand.position.z = MINUTE_HAND_Z;
+  minuteHand.castShadow = true;
+  minutePivot.add(minuteHand);
+  const cap = new THREE2.Mesh(
+    new THREE2.CylinderGeometry(0.019, 0.019, 0.01, 24).rotateX(Math.PI / 2),
+    silver
+  );
+  cap.position.z = MINUTE_HAND_Z + 0.01;
+  cap.castShadow = true;
+  minutePivot.add(cap);
+  group.add(minutePivot);
+  const secondPivot = new THREE2.Group();
+  secondPivot.add(
+    tube(SECOND_TUBE.radius, SECOND_TUBE.z0, SECOND_TUBE.z1, darkSteel)
+  );
+  const secondHand = new THREE2.Mesh(secondHandGeometry(), silver);
+  secondHand.position.z = SECOND_HAND_Z;
+  secondHand.castShadow = true;
+  secondPivot.add(secondHand);
+  const secondCap = new THREE2.Mesh(
+    new THREE2.CylinderGeometry(0.011, 0.011, 8e-3, 24).rotateX(Math.PI / 2),
+    silver
+  );
+  secondCap.position.z = SECOND_HAND_Z + 8e-3;
+  secondCap.castShadow = true;
+  secondPivot.add(secondCap);
+  group.add(secondPivot);
+  return { group, minutePivot, hourPivot, secondPivot };
+}
+
+// src/movement.js
+import * as THREE4 from "three";
+
+// src/gears.js
+import * as THREE3 from "three";
+var TWO_PI2 = Math.PI * 2;
+var SECONDS_PER_HOUR2 = 3600;
+function gearOutline(N, m, opts = {}) {
+  const p = TWO_PI2 / N;
+  const th = (opts.tipFrac ?? 0.14) * p;
+  const rh = (opts.rootFrac ?? 0.32) * p;
+  const r = m * N / 2;
+  const ra = r + m;
+  const rf = r - 1.25 * m;
+  const pts = [];
+  const push = (ang, rad) => pts.push([rad * Math.cos(ang), rad * Math.sin(ang)]);
+  for (let k = 0; k < N; k++) {
+    const a = k * p;
+    push(a - th, ra);
+    push(a, ra);
+    push(a + th, ra);
+    push(a + rh, rf);
+    push(a + p / 2, rf);
+    push(a + p - rh, rf);
+  }
+  return pts;
+}
+function signedArea(pts) {
+  let s = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) % pts.length];
+    s += x0 * y1 - x1 * y0;
+  }
+  return s / 2;
+}
+function crossingHoles({ count, hub, rimInner, width, phase = 0 }) {
+  const sigma = TWO_PI2 / count;
+  const holes = [];
+  for (let k = 0; k < count; k++) {
+    const c0 = phase + k * sigma + width / 2;
+    const c1 = phase + (k + 1) * sigma - width / 2;
+    const pts = [];
+    const SEG = 6;
+    for (let i = 0; i <= SEG; i++) {
+      const a = c0 + (c1 - c0) * i / SEG;
+      pts.push([hub * Math.cos(a), hub * Math.sin(a)]);
+    }
+    for (let i = SEG; i >= 0; i--) {
+      const a = c0 + (c1 - c0) * i / SEG;
+      pts.push([rimInner * Math.cos(a), rimInner * Math.sin(a)]);
+    }
+    if (signedArea(pts) > 0) pts.reverse();
+    holes.push(pts);
+  }
+  return holes;
+}
+function gearShape(N, m, opts = {}) {
+  return shapeFromLoop(gearOutline(N, m, opts), opts);
+}
+function shapeFromLoop(pts, opts) {
+  const shape = new THREE3.Shape();
+  shape.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], pts[i][1]);
+  shape.closePath();
+  const bore = new THREE3.Path();
+  bore.absarc(0, 0, opts.bore ?? 0.02, 0, TWO_PI2, true);
+  shape.holes.push(bore);
+  for (const h of opts.lightening ?? []) {
+    const hole = new THREE3.Path();
+    hole.absarc(h.x, h.y, h.r, 0, TWO_PI2, true);
+    shape.holes.push(hole);
+  }
+  for (const c of crossingHoles(opts.crossings ?? { count: 0 })) {
+    const hole = new THREE3.Path();
+    hole.moveTo(c[0][0], c[0][1]);
+    for (let i = 1; i < c.length; i++) hole.lineTo(c[i][0], c[i][1]);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+  return shape;
+}
+function gearGeometry(N, m, opts = {}) {
+  const depth = opts.depth ?? 0.02;
+  const geo = new THREE3.ExtrudeGeometry(gearShape(N, m, opts), {
+    depth,
+    bevelEnabled: opts.bevel !== void 0,
+    bevelThickness: opts.bevel ?? 0,
+    bevelSize: opts.bevel ?? 0,
+    bevelOffset: 0,
+    bevelSegments: 1,
+    curveSegments: 24
+  });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+function wrapPitch(a, period) {
+  return a - period * Math.round(a / period);
+}
+function solveDrivenAngle(thetaA, teethA, teethB, m, phiAB) {
+  const rA = m * teethA / 2;
+  const rB = m * teethB / 2;
+  const s = Math.PI * m / 2 - rA * (thetaA - phiAB);
+  return phiAB + Math.PI + wrapPitch(s / rB, TWO_PI2 / teethB);
+}
+function meshError(thetaA, thetaB, teethA, teethB, m, phiAB) {
+  const rA = m * teethA / 2;
+  const rB = m * teethB / 2;
+  const s = rA * (thetaA - phiAB) + rB * (thetaB - phiAB - Math.PI) - Math.PI * m / 2;
+  return wrapPitch(s / (Math.PI * m), 1);
+}
+function layoutArbors(drum, minute) {
+  const m = 2 * Math.hypot(minute[0] - drum[0], minute[1] - drum[1]) / (80 + 10);
+  const step2 = (from, dist, deg) => [
+    from[0] + dist * Math.cos(deg * Math.PI / 180),
+    from[1] + dist * Math.sin(deg * Math.PI / 180)
+  ];
+  const third = step2(minute, 42 * m, -50);
+  const fourth = step2(third, 30 * m, 180);
+  return {
+    drum,
+    minute,
+    third,
+    fourth,
+    escape: step2(fourth, 25 * m, 175),
+    motion: step2(minute, 20 * m, -168),
+    module: m
+  };
+}
+var PARTS = [
+  {
+    name: "greatWheel",
+    teeth: 80,
+    arbor: "drum",
+    rate: 1 / 8,
+    z: -0.041,
+    depth: 0.022,
+    bore: 0.021,
+    crossings: { count: 5, hub: 0.15, rimInner: 0.92, width: 0.3 }
+  },
+  {
+    name: "minutePinion",
+    teeth: 10,
+    arbor: "minute",
+    rate: -1,
+    z: -0.041,
+    depth: 0.022,
+    bore: 0.02,
+    driver: "greatWheel",
+    driverTeeth: 80,
+    phiFrom: "drum"
+  },
+  {
+    name: "minuteWheel",
+    teeth: 72,
+    arbor: "minute",
+    rate: -1,
+    keyed: "minutePinion",
+    z: -0.171,
+    depth: 0.022,
+    bore: 0.02,
+    crossings: { count: 6, hub: 0.15, rimInner: 0.94, width: 0.26, phase: 0 }
+  },
+  {
+    name: "thirdPinion",
+    teeth: 12,
+    arbor: "third",
+    rate: 6,
+    z: -0.17,
+    depth: 0.026,
+    bore: 0.017,
+    driver: "minuteWheel",
+    driverTeeth: 72,
+    phiFrom: "minute"
+  },
+  {
+    name: "thirdWheel",
+    teeth: 50,
+    arbor: "third",
+    rate: 6,
+    keyed: "thirdPinion",
+    z: -0.039,
+    depth: 0.022,
+    bore: 0.017,
+    crossings: { count: 5, hub: 0.15, rimInner: 0.58, width: 0.3, phase: 0.25 }
+  },
+  {
+    name: "fourthPinion",
+    teeth: 10,
+    arbor: "fourth",
+    rate: -30,
+    z: -0.039,
+    depth: 0.026,
+    bore: 0.017,
+    driver: "thirdWheel",
+    driverTeeth: 50,
+    phiFrom: "third"
+  },
+  {
+    name: "fourthWheel",
+    teeth: 40,
+    arbor: "fourth",
+    rate: -30,
+    keyed: "fourthPinion",
+    z: -0.139,
+    depth: 0.022,
+    bore: 0.017,
+    crossings: { count: 4, hub: 0.13, rimInner: 0.44, width: 0.3 }
+  },
+  {
+    name: "motionIdlerWheel",
+    teeth: 30,
+    arbor: "motion",
+    rate: 1 / 3,
+    z: -0.039,
+    depth: 0.022,
+    bore: 0.017,
+    driver: "minutePinion",
+    driverTeeth: 10,
+    phiFrom: "minute",
+    crossings: { count: 3, hub: 0.11, rimInner: 0.32, width: 0.3 }
+  },
+  {
+    name: "motionIdlerPinion",
+    teeth: 8,
+    arbor: "motion",
+    rate: 1 / 3,
+    keyed: "motionIdlerWheel",
+    z: -0.021,
+    depth: 8e-3,
+    bore: 0.017
+  },
+  {
+    name: "hourWheel",
+    teeth: 32,
+    arbor: "minute",
+    rate: -1 / 12,
+    z: -0.021,
+    depth: 8e-3,
+    bore: 0.027,
+    driver: "motionIdlerPinion",
+    driverTeeth: 8,
+    phiFrom: "motion",
+    crossings: { count: 4, hub: 0.11, rimInner: 0.34, width: 0.3 }
+  }
+];
+var MESHES = [
+  ["greatWheel", "minutePinion", "drum", "minute"],
+  ["minutePinion", "motionIdlerWheel", "minute", "motion"],
+  ["minuteWheel", "thirdPinion", "minute", "third"],
+  ["thirdWheel", "fourthPinion", "third", "fourth"],
+  ["motionIdlerPinion", "hourWheel", "motion", "minute"]
+];
+function createTrain({ arbors, timeBase, pillarAngle = 0 }) {
+  const m = arbors.module;
+  const phiBetween = (aKey, bKey) => Math.atan2(
+    arbors[bKey][1] - arbors[aKey][1],
+    arbors[bKey][0] - arbors[aKey][0]
+  );
+  const byName = Object.fromEntries(PARTS.map((p) => [p.name, p]));
+  const theta0 = {};
+  for (const p of PARTS) {
+    if (p.keyed) theta0[p.name] = theta0[p.keyed];
+    else if (p.driver)
+      theta0[p.name] = solveDrivenAngle(
+        theta0[p.driver],
+        p.driverTeeth,
+        p.teeth,
+        m,
+        phiBetween(p.phiFrom, p.arbor)
+      );
+    else theta0[p.name] = 0;
+  }
+  const group = new THREE3.Group();
+  const state = {};
+  const meshes = {};
+  for (const p of PARTS) {
+    const [x, y] = arbors[p.arbor];
+    const opts = {
+      depth: p.depth,
+      bore: p.bore,
+      bevel: 12e-4,
+      crossings: p.crossings
+    };
+    if (p.name === "greatWheel") {
+      opts.crossings = {
+        ...p.crossings,
+        phase: pillarAngle + Math.PI / p.crossings.count
+      };
+    }
+    const mesh = new THREE3.Mesh(gearGeometry(p.teeth, m, opts), brass);
+    mesh.castShadow = true;
+    state[p.name] = theta0[p.name];
+    if (p.name === "hourWheel") {
+      const pivot = new THREE3.Group();
+      pivot.position.set(x, y, 0);
+      mesh.position.z = p.z;
+      const sleeveShape = new THREE3.Shape();
+      sleeveShape.absarc(0, 0, 0.026, 0, TWO_PI2, false);
+      const sleeveBore = new THREE3.Path();
+      sleeveBore.absarc(0, 0, 0.021, 0, TWO_PI2, true);
+      sleeveShape.holes.push(sleeveBore);
+      const sleeveGeo = new THREE3.ExtrudeGeometry(sleeveShape, {
+        depth: 0.04,
+        bevelEnabled: false,
+        curveSegments: 24
+      });
+      sleeveGeo.translate(0, 0, -0.026);
+      pivot.add(new THREE3.Mesh(sleeveGeo, darkSteel));
+      pivot.add(mesh);
+      meshes[p.name] = pivot;
+      group.add(pivot);
+    } else {
+      mesh.position.set(x, y, p.z);
+      meshes[p.name] = mesh;
+      group.add(mesh);
+    }
+  }
+  function update(S) {
+    const dt = S - timeBase;
+    for (const p of PARTS) {
+      const angle = theta0[p.name] + p.rate * TWO_PI2 / SECONDS_PER_HOUR2 * dt;
+      state[p.name] = angle;
+      meshes[p.name].rotation.z = angle;
+    }
+  }
+  function gears() {
+    const out = {};
+    for (const p of PARTS) {
+      out[p.name] = {
+        name: p.name,
+        teeth: p.teeth,
+        angle: state[p.name],
+        ratePerHour: p.rate
+      };
+    }
+    return out;
+  }
+  function meshReport() {
+    let worst = 0;
+    for (const [a, b, aKey, bKey] of MESHES) {
+      const e = meshError(
+        state[a],
+        state[b],
+        byName[a].teeth,
+        byName[b].teeth,
+        m,
+        phiBetween(aKey, bKey)
+      );
+      worst = Math.max(worst, Math.abs(e));
+    }
+    return { pairs: MESHES.length, worstMisalignment: worst };
+  }
+  update(timeBase);
+  return { group, update, gears, meshReport, module: m };
+}
+
+// src/movement.js
+var ARBORS = layoutArbors([0.71, 1.32], [0, 0.33]);
+var PLATE = {
+  w: 1.64,
+  h: 1.86,
+  cx: 0,
+  cy: 0.31,
+  // y from −0.62 to 1.24
+  z0: -0.28,
+  depth: 0.06
+  // front face at z = −0.22, where the bridges stand
+};
+var BACK_Z = PLATE.z0 + PLATE.depth;
+var DRUM = { r: 0.118, flange: 0.145, width: 0.1, z: 0.1 };
+var WRAP_R = 0.126;
+var WRAP_TUBE = 8e-3;
+var CORD_R = 75e-4;
+var CORD_X = ARBORS.drum[0] + WRAP_R + WRAP_TUBE;
+var WEIGHT_TOP_Y = -0.22;
+var WEIGHT_DROP = 1.1;
+var DROP_SECONDS = 3600;
+var LIFT_SECONDS = 30;
+var LOAD_FRACTION = 55 / 60;
+var WEIGHT_BOTTOM_Y = WEIGHT_TOP_Y - WEIGHT_DROP;
+var WEIGHT_LOAD_Y = WEIGHT_TOP_Y - LOAD_FRACTION * WEIGHT_DROP;
+var WEIGHT_RATE = WEIGHT_DROP / DROP_SECONDS;
+function weightYAt(t) {
+  const firstDrop = DROP_SECONDS * (1 - LOAD_FRACTION);
+  if (t < firstDrop) return WEIGHT_LOAD_Y - WEIGHT_RATE * t;
+  const u = (t - firstDrop) % (DROP_SECONDS + LIFT_SECONDS);
+  if (u <= LIFT_SECONDS) {
+    return WEIGHT_BOTTOM_Y + WEIGHT_DROP / LIFT_SECONDS * u;
+  }
+  return WEIGHT_TOP_Y - WEIGHT_RATE * (u - LIFT_SECONDS);
+}
+var PILLAR_POSITIONS = [
+  [-0.62, 0.95],
+  [0.62, 0.95],
+  [-0.74, -0.15],
+  [0.74, -0.15]
+];
+function roundedRectShape(w, h, r) {
+  const s = new THREE4.Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+function zCylinder(x, y, z0, depth, radius, material, segments = 28) {
+  const geo = new THREE4.CylinderGeometry(radius, radius, depth, segments);
+  geo.rotateX(Math.PI / 2);
+  const mesh = new THREE4.Mesh(geo, material);
+  mesh.position.set(x, y, z0 + depth / 2);
+  mesh.castShadow = true;
+  return mesh;
+}
+function bar(x0, y0, x1, y1, width, depth, material) {
+  const len = Math.hypot(x1 - x0, y1 - y0) + width;
+  const geo = new THREE4.BoxGeometry(len, width, depth);
+  const mesh = new THREE4.Mesh(geo, material);
+  mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, BACK_Z + depth / 2);
+  mesh.rotation.z = Math.atan2(y1 - y0, x1 - x0);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+function arborMount(x, y, bossR, bossDepth, stubR, stubZ1) {
+  const g = new THREE4.Group();
+  g.add(zCylinder(x, y, BACK_Z, bossDepth, bossR, darkSteel));
+  g.add(zCylinder(x, y, BACK_Z + bossDepth - 0.01, stubZ1 - (BACK_Z + bossDepth) + 0.01, stubR, darkSteel, 16));
+  return g;
+}
+function weightGeometry() {
+  const pts = [
+    [0, -0.53],
+    [0.018, -0.525],
+    [0.04, -0.5],
+    [0.07, -0.46],
+    [0.095, -0.4],
+    [0.106, -0.32],
+    [0.104, -0.24],
+    [0.085, -0.16],
+    [0.045, -0.1],
+    [0.021, -0.07],
+    [0.021, -0.03],
+    [0.016, 0],
+    [0, 0]
+  ].map(([r, y]) => new THREE4.Vector2(r, y));
+  return new THREE4.LatheGeometry(pts, 48);
+}
+function createMovement(timeBase) {
+  const group = new THREE4.Group();
+  const plateGeo = new THREE4.ExtrudeGeometry(
+    roundedRectShape(PLATE.w, PLATE.h, 0.09),
+    { depth: PLATE.depth, bevelEnabled: false, curveSegments: 10 }
+  );
+  const plate = new THREE4.Mesh(plateGeo, darkPlate);
+  plate.position.set(PLATE.cx, PLATE.cy, PLATE.z0);
+  plate.receiveShadow = true;
+  group.add(plate);
+  for (const [px, py] of PILLAR_POSITIONS) {
+    group.add(zCylinder(px, py, BACK_Z, 0.16, 0.035, brass, 20));
+    group.add(zCylinder(px, py, BACK_Z, 0.018, 0.052, brass, 20));
+    group.add(zCylinder(px, py, BACK_Z + 0.142, 0.018, 0.052, brass, 20));
+  }
+  group.add(bar(-0.2, 1.315, 0.74, 1.315, 0.09, 0.03, darkSteel));
+  for (const postX of [-0.2, 0.26]) {
+    const post = new THREE4.Mesh(
+      new THREE4.BoxGeometry(0.08, 0.14, 0.03),
+      darkSteel
+    );
+    post.position.set(postX, 1.25, BACK_Z + 0.015);
+    post.castShadow = true;
+    group.add(post);
+  }
+  group.add(arborMount(ARBORS.drum[0], ARBORS.drum[1], 0.055, 0.045, 0.017, 0.16));
+  const [dx, dy] = ARBORS.drum;
+  group.add(zCylinder(dx, dy, DRUM.z - DRUM.width / 2, DRUM.width, DRUM.r, brass, 40));
+  group.add(zCylinder(dx, dy, DRUM.z - DRUM.width / 2, 0.012, DRUM.flange, brass, 40));
+  group.add(zCylinder(dx, dy, DRUM.z + DRUM.width / 2 - 0.012, 0.012, DRUM.flange, brass, 40));
+  const wrap = new THREE4.Mesh(
+    new THREE4.TorusGeometry(WRAP_R, WRAP_TUBE, 12, 48),
+    cordMaterial()
+  );
+  wrap.position.set(dx, dy, DRUM.z);
+  wrap.castShadow = true;
+  group.add(wrap);
+  const seq = [ARBORS.minute, ARBORS.third, ARBORS.fourth, ARBORS.escape];
+  for (let i = 0; i < seq.length - 1; i++) {
+    group.add(bar(seq[i][0], seq[i][1], seq[i + 1][0], seq[i + 1][1], 0.075, 0.024, darkSteel));
+  }
+  group.add(arborMount(ARBORS.minute[0], ARBORS.minute[1], 0.055, 0.03, 0.019, -0.024));
+  for (const key2 of ["third", "fourth", "escape"]) {
+    const stubEnd = key2 === "third" ? -0.024 : key2 === "fourth" ? -0.022 : 0.06;
+    group.add(arborMount(ARBORS[key2][0], ARBORS[key2][1], 0.05, 0.03, 0.016, stubEnd));
+  }
+  group.add(arborMount(ARBORS.motion[0], ARBORS.motion[1], 0.045, 0.03, 0.016, -0.015));
+  const cordTop = dy;
+  const cord = new THREE4.Mesh(
+    new THREE4.CylinderGeometry(CORD_R, CORD_R, 1, 10),
+    cordMaterial()
+  );
+  cord.position.set(CORD_X, 0, DRUM.z);
+  cord.castShadow = true;
+  group.add(cord);
+  const weight = new THREE4.Mesh(weightGeometry(), polishedBrass);
+  weight.position.set(CORD_X, weightYAt(0), DRUM.z);
+  weight.castShadow = true;
+  group.add(weight);
+  function endpointCord(weightY) {
+    const cordBottom = weightY - 0.01;
+    cord.scale.y = cordTop - cordBottom;
+    cord.position.y = (cordTop + cordBottom) / 2;
+  }
+  endpointCord(weight.position.y);
+  const pillar = PILLAR_POSITIONS[1];
+  const pillarAngle = Math.atan2(
+    pillar[1] - ARBORS.drum[1],
+    pillar[0] - ARBORS.drum[0]
+  );
+  const train = createTrain({ arbors: ARBORS, timeBase, pillarAngle });
+  group.add(train.group);
+  weight.geometry.computeBoundingBox();
+  const shadowPath = {
+    mesh: weight,
+    minY: WEIGHT_BOTTOM_Y + weight.geometry.boundingBox.min.y,
+    maxY: WEIGHT_TOP_Y + weight.geometry.boundingBox.max.y
+  };
+  return {
+    group,
+    train,
+    /** Current y of the weight's top — a pure function of sim time. */
+    weightHeight: () => weight.position.y,
+    /** Advance the weight and the cord to simulation time t. */
+    update(t) {
+      weight.position.y = weightYAt(t);
+      endpointCord(weight.position.y);
+    },
+    shadowPath
+  };
+}
+var _cord = null;
+function cordMaterial() {
+  if (!_cord) {
+    _cord = new THREE4.MeshStandardMaterial({
+      color: 2366740,
+      metalness: 0,
+      roughness: 0.95
+    });
+  }
+  return _cord;
+}
+
+// src/pendulum.js
+import * as THREE5 from "three";
+var PENDULUM_AMPLITUDE = 0.07;
+var PENDULUM_PERIOD = 2;
+var PIVOT = { x: 0, y: -0.72, z: 0.1 };
+var ROD_LENGTH = 0.58;
+var BOB_R = 0.17;
+var BOB_T = 0.06;
+function pendulumAngle(S) {
+  return PENDULUM_AMPLITUDE * Math.sin(Math.PI * S);
+}
+function lensGeometry() {
+  const Rs = (BOB_R * BOB_R + BOB_T * BOB_T) / (2 * BOB_T);
+  const cy = Rs - BOB_T;
+  const phiRim = Math.asin(BOB_R / Rs);
+  const pts = [];
+  const N = 14;
+  for (let i = 0; i <= N; i++) {
+    const phi = phiRim * i / N;
+    pts.push(new THREE5.Vector2(Rs * Math.sin(phi), cy - Rs * Math.cos(phi)));
+  }
+  for (let i = N; i >= 0; i--) {
+    const phi = phiRim * i / N;
+    pts.push(new THREE5.Vector2(Rs * Math.sin(phi), Rs * Math.cos(phi) - cy));
+  }
+  return new THREE5.LatheGeometry(pts, 56);
+}
+function createPendulum() {
+  const group = new THREE5.Group();
+  const mount = new THREE5.Mesh(
+    new THREE5.BoxGeometry(0.13, 0.15, 0.035),
+    darkSteel
+  );
+  mount.position.set(0, -0.66, -0.2025);
+  mount.castShadow = true;
+  group.add(mount);
+  const arm = new THREE5.Mesh(
+    new THREE5.BoxGeometry(0.045, 0.03, 0.3),
+    darkSteel
+  );
+  arm.position.set(0, PIVOT.y, -0.045);
+  arm.castShadow = true;
+  group.add(arm);
+  const suspension = new THREE5.Mesh(
+    new THREE5.CylinderGeometry(0.016, 0.016, 0.05, 16),
+    darkSteel
+  );
+  suspension.position.set(PIVOT.x, PIVOT.y, PIVOT.z);
+  suspension.castShadow = true;
+  group.add(suspension);
+  const pivot = new THREE5.Group();
+  pivot.position.set(PIVOT.x, PIVOT.y, PIVOT.z);
+  group.add(pivot);
+  const rodLength = ROD_LENGTH + 0.21;
+  const rod = new THREE5.Mesh(
+    new THREE5.CylinderGeometry(85e-4, 85e-4, rodLength, 12),
+    darkSteel
+  );
+  rod.position.y = -rodLength / 2;
+  rod.castShadow = true;
+  pivot.add(rod);
+  const ferrule = new THREE5.Mesh(
+    new THREE5.CylinderGeometry(0.014, 0.011, 0.035, 16),
+    polishedBrass
+  );
+  ferrule.position.y = -ROD_LENGTH + BOB_R + 8e-3;
+  ferrule.castShadow = true;
+  pivot.add(ferrule);
+  const bob = new THREE5.Mesh(lensGeometry(), polishedBrass);
+  bob.rotation.x = Math.PI / 2;
+  bob.position.y = -ROD_LENGTH;
+  bob.castShadow = true;
+  pivot.add(bob);
+  const nut = new THREE5.Mesh(
+    new THREE5.CylinderGeometry(0.024, 0.024, 0.026, 6),
+    polishedBrass
+  );
+  nut.position.y = -ROD_LENGTH - BOB_R - 0.028;
+  nut.castShadow = true;
+  pivot.add(nut);
+  let currentAngle = 0;
+  const _world = new THREE5.Vector3();
+  return {
+    group,
+    /** Sets the swing from the displayed time S (pure function of S). */
+    update(S) {
+      currentAngle = pendulumAngle(S);
+      pivot.rotation.z = currentAngle;
+    },
+    /** {angle, amplitude, period}: the scripted swing's state. */
+    state() {
+      return {
+        angle: currentAngle,
+        amplitude: PENDULUM_AMPLITUDE,
+        period: PENDULUM_PERIOD
+      };
+    },
+    /** World position of the bob's centre. */
+    bobWorld() {
+      bob.getWorldPosition(_world);
+      return { x: _world.x, y: _world.y, z: _world.z };
+    }
+  };
+}
+
+// src/escapement.js
+import * as THREE7 from "three";
+
+// src/escape-wheel.js
+import * as THREE6 from "three";
+var TWO_PI3 = Math.PI * 2;
+function escapeOutline(N, m, opts = {}) {
+  const p = TWO_PI3 / N;
+  const r = m * N / 2;
+  const ra = r + m;
+  const rf = r - 1.25 * m;
+  const phase = opts.phase ?? 0;
+  const pts = [];
+  const P = (rad, ang) => [rad * Math.cos(ang), rad * Math.sin(ang)];
+  const quad = (p0, p1, p2, n) => {
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const a = (1 - t) * (1 - t);
+      const b = 2 * (1 - t) * t;
+      const c = t * t;
+      pts.push([
+        a * p0[0] + b * p1[0] + c * p2[0],
+        a * p0[1] + b * p1[1] + c * p2[1]
+      ]);
+    }
+  };
+  for (let k = 0; k < N; k++) {
+    const a = phase + k * p;
+    const backRoot = P(rf, a - 0.44 * p);
+    const backTip = P(ra, a - 0.02 * p);
+    pts.push(backRoot);
+    quad(backRoot, P(rf + 0.1 * (ra - rf), a - 0.3 * p), backTip, 4);
+    pts.push(P(ra, a + 0.02 * p));
+    const faceRoot = P(rf, a + 0.34 * p);
+    quad(P(ra, a + 0.02 * p), P((ra + rf) / 2 - 6e-3, a + 0.19 * p), faceRoot, 2);
+    pts.push(P(rf, a + 0.45 * p));
+  }
+  return pts;
+}
+function escapeWheelShape(N, m, opts = {}) {
+  return shapeFromLoop(escapeOutline(N, m, opts), opts);
+}
+function escapeWheelGeometry(N, m, opts = {}) {
+  const depth = opts.depth ?? 0.02;
+  const geo = new THREE6.ExtrudeGeometry(escapeWheelShape(N, m, opts), {
+    depth,
+    bevelEnabled: false,
+    curveSegments: 24
+  });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
+
+// src/escapement.js
+var DEG = Math.PI / 180;
+var ESCAPE_TEETH = 30;
+var DELTA = 2 * Math.PI / ESCAPE_TEETH;
+var IMPULSE = 0.2;
+var KA = 0.15;
+var WHEEL_Z = 0.045;
+var WHEEL_DEPTH = 0.022;
+var PINION_Z = -0.139;
+var PINION_DEPTH = 0.026;
+var ANCHOR_D = 0.48;
+var PALLET_IN = 60 * DEG;
+var PALLET_OUT = 120 * DEG;
+var PALLET_HALF_SPAN = 11 * DEG;
+var BAND_IN = 0.014;
+var BAND_OUT = 0.075;
+var BAND_A0 = 42 * DEG;
+var BAND_A1 = 138 * DEG;
+var PALLET_THICK = 0.05;
+var CRANK_R = 0.055;
+var CRANK_Z = 0.095;
+var COCK_Z0 = 0.063;
+var COCK_Z1 = 0.088;
+var PIN_DROP = 0.16;
+var CRUTCH_R = 6e-3;
+var smoothstep = (t) => t * t * (3 - 2 * t);
+var clamp01 = (t) => t < 0 ? 0 : t > 1 ? 1 : t;
+function sectorShape(cx, cy, r0, r1, a0, a1) {
+  const s = new THREE7.Shape();
+  s.absarc(cx, cy, r1, a0, a1, false);
+  s.absarc(cx, cy, r0, a1, a0, true);
+  s.closePath();
+  return s;
+}
+function extrudeSector(shape, depth, z) {
+  const geo = new THREE7.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: false,
+    curveSegments: 28
+  });
+  geo.translate(0, 0, -depth / 2);
+  const mesh = new THREE7.Mesh(geo, darkSteel);
+  mesh.position.z = z;
+  mesh.castShadow = true;
+  return mesh;
+}
+function zCylinder2(r, z0, z1, material, segments = 20) {
+  const geo = new THREE7.CylinderGeometry(r, r, z1 - z0, segments);
+  geo.rotateX(Math.PI / 2);
+  const mesh = new THREE7.Mesh(geo, material);
+  mesh.position.z = (z0 + z1) / 2;
+  mesh.castShadow = true;
+  return mesh;
+}
+function createEscapement({ arbors, train, timeBase }) {
+  const m = arbors.module;
+  const [cx, cy] = arbors.escape;
+  const ra = m * ESCAPE_TEETH / 2 + m;
+  const rf = m * ESCAPE_TEETH / 2 - 1.25 * m;
+  const phi = Math.atan2(
+    arbors.fourth[1] - cy,
+    arbors.fourth[0] - cx
+  ) + Math.PI;
+  const theta0 = solveDrivenAngle(
+    train.gears().fourthWheel.angle,
+    40,
+    10,
+    m,
+    phi
+  );
+  const tipPhase = wrapPitch(PALLET_IN - theta0, DELTA);
+  const group = new THREE7.Group();
+  const wheel = new THREE7.Mesh(
+    escapeWheelGeometry(ESCAPE_TEETH, m, {
+      depth: WHEEL_DEPTH,
+      bore: 0.017,
+      phase: tipPhase,
+      crossings: { count: 5, hub: 0.11, rimInner: 0.3, width: 0.3 }
+    }),
+    brass
+  );
+  wheel.position.set(cx, cy, WHEEL_Z);
+  wheel.castShadow = true;
+  group.add(wheel);
+  const pinion = new THREE7.Mesh(
+    gearGeometry(10, m, {
+      depth: PINION_DEPTH,
+      bore: 0.017,
+      bevel: 12e-4
+    }),
+    brass
+  );
+  pinion.position.set(cx, cy, PINION_Z);
+  pinion.castShadow = true;
+  group.add(pinion);
+  const ax = cx;
+  const ay = cy + ANCHOR_D;
+  const anchor = new THREE7.Group();
+  anchor.position.set(ax, ay, 0);
+  group.add(anchor);
+  const FACE_SINK = 8e-3;
+  const faceR = Math.hypot(
+    ra * Math.cos(PALLET_IN),
+    ra * Math.sin(PALLET_IN) - ANCHOR_D
+  ) - FACE_SINK;
+  const faceAng = Math.atan2(
+    ra * Math.sin(PALLET_IN) - ANCHOR_D,
+    ra * Math.cos(PALLET_IN)
+  );
+  const hub = zCylinder2(0.032, WHEEL_Z - 0.021, WHEEL_Z + 0.021, darkSteel);
+  anchor.add(hub);
+  anchor.add(
+    extrudeSector(
+      sectorShape(0, -ANCHOR_D, ra + BAND_IN, ra + BAND_OUT, BAND_A0, BAND_A1),
+      0.028,
+      WHEEL_Z
+    )
+  );
+  for (const sgn of [1, -1]) {
+    const a0 = sgn === 1 ? faceAng - PALLET_HALF_SPAN : Math.PI - faceAng - PALLET_HALF_SPAN;
+    const a1 = sgn === 1 ? faceAng + PALLET_HALF_SPAN : Math.PI - faceAng + PALLET_HALF_SPAN;
+    anchor.add(
+      extrudeSector(
+        sectorShape(0, 0, faceR, faceR + PALLET_THICK, a0, a1),
+        0.028,
+        WHEEL_Z
+      )
+    );
+  }
+  anchor.add(zCylinder2(0.012, WHEEL_Z - 0.023, CRANK_Z + 0.015, darkSteel, 16));
+  const web = new THREE7.Mesh(
+    new THREE7.BoxGeometry(0.022, CRANK_R + 0.02, 0.02),
+    darkSteel
+  );
+  web.position.set(0, -CRANK_R / 2, CRANK_Z);
+  web.castShadow = true;
+  anchor.add(web);
+  const crankPin = zCylinder2(
+    0.01,
+    CRANK_Z - 0.015,
+    CRANK_Z + 0.015,
+    darkSteel,
+    12
+  );
+  crankPin.position.set(0, -CRANK_R, CRANK_Z);
+  anchor.add(crankPin);
+  const cock = new THREE7.Mesh(
+    new THREE7.BoxGeometry(0.03, ANCHOR_D + 0.04, COCK_Z1 - COCK_Z0),
+    darkSteel
+  );
+  cock.position.set(cx, (cy + ay) / 2, (COCK_Z0 + COCK_Z1) / 2);
+  cock.castShadow = true;
+  group.add(cock);
+  const crutch = new THREE7.Mesh(
+    new THREE7.CylinderGeometry(CRUTCH_R, CRUTCH_R, 1, 10),
+    darkSteel
+  );
+  crutch.castShadow = true;
+  group.add(crutch);
+  const pin = zCylinder2(0.011, PIVOT.z - 0.017, PIVOT.z + 0.017, darkSteel, 12);
+  group.add(pin);
+  let st = {
+    wheelAngle: theta0,
+    teeth: ESCAPE_TEETH,
+    beats: 0,
+    locked: false,
+    beatProgress: 0,
+    anchorAngle: 0
+  };
+  const _crank = new THREE7.Vector3();
+  const _pin = new THREE7.Vector3();
+  const _dir = new THREE7.Vector3();
+  const _up = new THREE7.Vector3(0, 1, 0);
+  const _mid = new THREE7.Vector3();
+  function update(S) {
+    const b = Math.floor(S);
+    const within = S - b;
+    const beats = b - Math.floor(timeBase);
+    const u = smoothstep(clamp01(within / IMPULSE));
+    const wheelAngle = theta0 + DELTA * (beats + u);
+    wheel.rotation.z = wheelAngle;
+    pinion.rotation.z = wheelAngle;
+    const anchorAngle = KA * Math.sin(Math.PI * S);
+    anchor.rotation.z = anchorAngle;
+    _crank.set(
+      ax + CRANK_R * Math.sin(anchorAngle),
+      ay - CRANK_R * Math.cos(anchorAngle),
+      CRANK_Z
+    );
+    const tp = pendulumAngle(S);
+    _pin.set(
+      PIVOT.x + PIN_DROP * Math.sin(tp),
+      PIVOT.y - PIN_DROP * Math.cos(tp),
+      PIVOT.z
+    );
+    _dir.subVectors(_pin, _crank);
+    const len = _dir.length();
+    _mid.addVectors(_crank, _pin).multiplyScalar(0.5);
+    crutch.position.copy(_mid);
+    crutch.quaternion.setFromUnitVectors(_up, _dir.normalize());
+    crutch.scale.set(1, len, 1);
+    pin.position.set(_pin.x, _pin.y, PIVOT.z);
+    st = {
+      wheelAngle,
+      teeth: ESCAPE_TEETH,
+      beats,
+      locked: within >= IMPULSE,
+      beatProgress: within,
+      anchorAngle
+    };
+  }
+  update(timeBase);
+  return { group, update, state: () => st };
+}
+
+// src/camera.js
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+var DEFAULT_POS = [3.67, 1.97, 5.48];
+var DEFAULT_TARGET = [0.3, 0.45, 0];
+var MIN_DISTANCE = 1.2;
+var MAX_DISTANCE = 10;
+var MIN_POLAR_ANGLE = 0.12;
+var MAX_POLAR_ANGLE = Math.PI * 0.55;
+function parseVec(text) {
+  if (!text) return null;
+  const parts = text.split(",").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  return parts;
+}
+var PRESETS = {
+  movement: { pos: DEFAULT_POS, target: DEFAULT_TARGET },
+  escapement: { pos: [-0.45, -0.05, 1.7], target: [-0.75, -0.35, 0] },
+  dial: { pos: [0, 0.33, 2.4], target: [0, 0.33, 0] },
+  pendulum: { pos: [0.45, -1.42, 1.45], target: [0, -1.3, 0.1] }
+};
+var PRESET_ORDER = ["movement", "escapement", "dial", "pendulum"];
+var PRESET_KEYS = {
+  Digit1: "movement",
+  Digit2: "escapement",
+  Digit3: "dial",
+  Digit4: "pendulum"
+};
+var GLIDE_SECONDS = 1.2;
+var smoothstep2 = (t) => t * t * (3 - 2 * t);
+var clamp012 = (t) => t < 0 ? 0 : t > 1 ? 1 : t;
+var lerp = (a, b, t) => a + (b - a) * t;
+function createControls(camera2, domElement, params2) {
+  const controls2 = new OrbitControls(camera2, domElement);
+  controls2.enableDamping = false;
+  controls2.enablePan = false;
+  controls2.minDistance = MIN_DISTANCE;
+  controls2.maxDistance = MAX_DISTANCE;
+  controls2.minPolarAngle = MIN_POLAR_ANGLE;
+  controls2.maxPolarAngle = MAX_POLAR_ANGLE;
+  const camParam = params2.get("cam");
+  const pose = PRESETS[camParam];
+  const free = camParam === "free";
+  const pos = free && parseVec(params2.get("pos")) || pose && pose.pos || DEFAULT_POS;
+  const target = free && parseVec(params2.get("target")) || pose && pose.target || DEFAULT_TARGET;
+  controls2.target.set(target[0], target[1], target[2]);
+  camera2.position.set(pos[0], pos[1], pos[2]);
+  controls2.update();
+  return controls2;
+}
+function cameraPose(camera2, controls2) {
+  return {
+    x: camera2.position.x,
+    y: camera2.position.y,
+    z: camera2.position.z,
+    tx: controls2.target.x,
+    ty: controls2.target.y,
+    tz: controls2.target.z
+  };
+}
+function createPresetRig({ camera: camera2, controls: controls2, dom, getSimTime }) {
+  let glide = null;
+  function poseOf(name) {
+    const p = PRESETS[name];
+    if (!p) return null;
+    return {
+      x: p.pos[0],
+      y: p.pos[1],
+      z: p.pos[2],
+      tx: p.target[0],
+      ty: p.target[1],
+      tz: p.target[2]
+    };
+  }
+  function select(name) {
+    const to = poseOf(name);
+    if (!to) return null;
+    glide = { from: cameraPose(camera2, controls2), to, start: getSimTime() };
+    return { ...to };
+  }
+  function update(simTime) {
+    if (!glide) return;
+    const u = clamp012((simTime - glide.start) / GLIDE_SECONDS);
+    const e = smoothstep2(u);
+    const { from, to } = glide;
+    camera2.position.set(
+      lerp(from.x, to.x, e),
+      lerp(from.y, to.y, e),
+      lerp(from.z, to.z, e)
+    );
+    controls2.target.set(
+      lerp(from.tx, to.tx, e),
+      lerp(from.ty, to.ty, e),
+      lerp(from.tz, to.tz, e)
+    );
+    if (u >= 1) glide = null;
+  }
+  controls2.addEventListener("start", () => {
+    glide = null;
+  });
+  for (const btn of document.querySelectorAll("#presets button[data-preset]")) {
+    btn.addEventListener("click", () => select(btn.dataset.preset));
+  }
+  window.addEventListener("keydown", (e) => {
+    const name = PRESET_KEYS[e.code];
+    if (name) select(name);
+  });
+  dom.addEventListener("dblclick", () => select("movement"));
+  return {
+    select,
+    update,
+    presets: () => [...PRESET_ORDER],
+    preset: (name) => select(name)
+  };
+}
+
+// src/sound.js
+var MASTER_VOLUME = 0.12;
+var NOISE_SECONDS = 0.03;
+function createSound() {
+  let ctx = null;
+  let master = null;
+  let noise = null;
+  let muted = false;
+  let ticks = 0;
+  let tocks = 0;
+  let lastBeat = null;
+  function ensureContext() {
+    if (ctx) {
+      if (ctx.state === "suspended") ctx.resume().catch(() => {
+      });
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ctx = new AC();
+    } catch {
+      ctx = null;
+      return;
+    }
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : MASTER_VOLUME;
+    master.connect(ctx.destination);
+    const len = Math.max(1, Math.floor(ctx.sampleRate * NOISE_SECONDS));
+    noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {
+    });
+  }
+  function strike(kind) {
+    const t0 = ctx.currentTime;
+    const tick = kind === "tick";
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = tick ? 2e3 : 1400;
+    band.Q.value = 1.4;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(tick ? 0.9 : 0.75, t0);
+    nGain.gain.exponentialRampToValueAtTime(1e-3, t0 + NOISE_SECONDS);
+    src.connect(band);
+    band.connect(nGain);
+    nGain.connect(master);
+    src.start(t0);
+    src.stop(t0 + NOISE_SECONDS + 0.02);
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(tick ? 170 : 140, t0);
+    const oGain = ctx.createGain();
+    oGain.gain.setValueAtTime(0.8, t0);
+    oGain.gain.exponentialRampToValueAtTime(1e-3, t0 + 0.05);
+    osc.connect(oGain);
+    oGain.connect(master);
+    osc.start(t0);
+    osc.stop(t0 + 0.07);
+  }
+  function beat(S) {
+    const b = Math.floor(S);
+    if (lastBeat === null) {
+      lastBeat = b;
+      return;
+    }
+    if (b <= lastBeat) return;
+    lastBeat = b;
+    if (muted || !ctx || ctx.state !== "running") return;
+    const kind = b % 2 === 0 ? "tick" : "tock";
+    strike(kind);
+    if (kind === "tick") ticks += 1;
+    else tocks += 1;
+  }
+  function syncButton() {
+    const b = document.getElementById("sound");
+    if (!b) return;
+    b.textContent = muted ? "Sound: off" : "Sound: on";
+    b.setAttribute("aria-pressed", muted ? "true" : "false");
+  }
+  function toggle() {
+    muted = !muted;
+    if (master) master.gain.value = muted ? 0 : MASTER_VOLUME;
+    syncButton();
+    return state();
+  }
+  function state() {
+    return {
+      muted,
+      state: ctx ? ctx.state : "none",
+      ticks,
+      tocks,
+      volume: master ? master.gain.value : MASTER_VOLUME
+    };
+  }
+  window.addEventListener("pointerdown", ensureContext);
+  window.addEventListener("keydown", ensureContext);
+  const button = document.getElementById("sound");
+  if (button) button.addEventListener("click", toggle);
+  syncButton();
+  return { beat, toggle, state };
+}
+
+// src/main.js
+var params = new URLSearchParams(location.search);
+var harnessMode = params.has("harness");
+var renderer = new THREE8.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE8.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+var scene = new THREE8.Scene();
+scene.background = new THREE8.Color(328966);
+var room = new RoomEnvironment();
+var pmrem = new THREE8.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(room, 0.04).texture;
+scene.environmentIntensity = 0.45;
+room.dispose();
+pmrem.dispose();
+var camera = new THREE8.PerspectiveCamera(
+  45,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+var controls = createControls(camera, renderer.domElement, params);
+var key = new THREE8.DirectionalLight(16773597, 4.6);
+key.position.set(3.5, 4.6, 3);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -5e-4;
+scene.add(key);
+function fitShadowCamera(light, root, pathBox) {
+  const cam = light.shadow.camera;
+  cam.position.copy(light.position);
+  cam.lookAt(light.target.position);
+  cam.updateMatrixWorld();
+  root.updateMatrixWorld(true);
+  const min = new THREE8.Vector3(Infinity, Infinity, Infinity);
+  const max = new THREE8.Vector3(-Infinity, -Infinity, -Infinity);
+  const worldBox = new THREE8.Box3();
+  const v = new THREE8.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    worldBox.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (pathBox && o === pathBox.mesh) {
+      worldBox.min.y = Math.min(worldBox.min.y, pathBox.minY);
+      worldBox.max.y = Math.max(worldBox.max.y, pathBox.maxY);
+    }
+    for (let i = 0; i < 8; i++) {
+      v.set(
+        i & 1 ? worldBox.max.x : worldBox.min.x,
+        i & 2 ? worldBox.max.y : worldBox.min.y,
+        i & 4 ? worldBox.max.z : worldBox.min.z
+      ).applyMatrix4(cam.matrixWorldInverse);
+      min.min(v);
+      max.max(v);
+    }
+  });
+  const M = 0.1;
+  cam.left = min.x - M;
+  cam.right = max.x + M;
+  cam.bottom = min.y - M;
+  cam.top = max.y + M;
+  cam.near = Math.max(0.05, -max.z - M);
+  cam.far = -min.z + M;
+  cam.updateProjectionMatrix();
+}
+var fill = new THREE8.HemisphereLight(8952251, 3351057, 0.3);
+scene.add(fill);
+var clock = createClock(params);
+var dial = createDial();
+dial.group.position.set(0, 0.33, 0);
+scene.add(dial.group);
+var movement = createMovement(clock.timeBase);
+scene.add(movement.group);
+var pendulum = createPendulum();
+scene.add(pendulum.group);
+pendulum.update(clock.now);
+var escapement = createEscapement({
+  arbors: ARBORS,
+  train: movement.train,
+  timeBase: clock.timeBase
+});
+scene.add(escapement.group);
+fitShadowCamera(key, scene, movement.shadowPath);
+var presetRig = createPresetRig({
+  camera,
+  controls,
+  dom: renderer.domElement,
+  getSimTime: () => clock.simTime
+});
+var audio = createSound();
+var wallOrigin = Date.now();
+function updateScene(t) {
+  const S = clock.timeBase + t;
+  dial.minutePivot.rotation.z = minuteAngle(S);
+  dial.hourPivot.rotation.z = hourAngle(S);
+  dial.secondPivot.rotation.z = secondAngle(S);
+  movement.update(t);
+  movement.train.update(S);
+  pendulum.update(S);
+  escapement.update(S);
+  audio.beat(S);
+  presetRig.update(t);
+}
+function step(seconds) {
+  clock.advance(seconds);
+  updateScene(clock.simTime);
+}
+var firstFrame = true;
+var frameCount = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  if (!harnessMode) {
+    clock.setSimTime((Date.now() - wallOrigin) / 1e3);
+  }
+  updateScene(clock.simTime);
+  controls.update();
+  renderer.render(scene, camera);
+  frameCount += 1;
+  if (firstFrame) {
+    firstFrame = false;
+    demo.ready = true;
+  }
+}
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+var demo = {
+  ready: false,
+  get frame() {
+    return frameCount;
+  },
+  step,
+  // Current camera pose: position and orbit target, fresh plain object.
+  camera: () => cameraPose(camera, controls),
+  // Preset viewpoints (t010): the names in selection order, and
+  // preset(name) — select one (same as its button / Digit key): glides the
+  // camera over 1.2 s of simulation time and returns the target pose
+  // {x, y, z, tx, ty, tz}, or null for an unknown name.
+  presets: () => presetRig.presets(),
+  preset: (name) => presetRig.preset(name),
+  // Simulation seconds since load.
+  simTime: () => clock.simTime,
+  // Time base: seconds-since-midnight at load (or the `time=` override).
+  timeBase: () => clock.timeBase,
+  // Current base seconds: S = S0 + simTime.
+  nowSeconds: () => clock.now,
+  // Hand angles in radians, unwrapped (magnitude grows with time); negative
+  // is clockwise as seen from the front. The second hand's angle steps: it
+  // moves exactly one second's worth (π/30 rad) at each whole-second crossing
+  // of S — the escapement's beat — one revolution per minute (t014).
+  hands: () => clock.hands(),
+  // Current y of the hanging weight (t015): descends steadily as the clock
+  // runs, lifted back to the top at the bottom; a pure function of
+  // simulation time, exposed so checks can watch the cycle.
+  weightHeight: () => movement.weightHeight(),
+  // Pendulum state: {angle, amplitude, period}. The swing is θ = A·sin(π·S)
+  // — a pure function of the displayed time S: period exactly 2 s, zero
+  // crossings at whole seconds, extremes at half-integers.
+  pendulum: () => pendulum.state(),
+  // World position {x, y, z} of the bob's centre (hangs below the
+  // backplate's bottom edge, forward of the wheel plane).
+  pendulumBob: () => pendulum.bobWorld(),
+  // Escapement state: {wheelAngle, teeth, beats, locked, beatProgress,
+  // anchorAngle}. wheelAngle is the beat function's angle (unwrapped): one
+  // tooth space (2π/30) per whole-second beat, with a 0.2 s smoothstep
+  // impulse at each crossing and a lock on the pallets between beats;
+  // beats counts integer beats elapsed since load; beatProgress is the
+  // fraction of the current second; anchorAngle is the anchor's rock,
+  // KA·sin(π·S) — in phase with the pendulum.
+  escapement: () => escapement.state(),
+  // Per rotating part {name, teeth, angle, ratePerHour} (radians about +z,
+  // unwrapped; rate in revolutions per hour, + = counter-clockwise from the
+  // front) and the mesh alignment report {pairs, worstMisalignment} (fractions
+  // of a tooth pitch, 0 = tooth exactly into gap).
+  gears: () => movement.train.gears(),
+  meshReport: () => movement.train.meshReport(),
+  // Sound state (t011): {muted, state, ticks, tocks, volume} — state is the
+  // AudioContext's state ('none' before the first gesture creates it),
+  // ticks/tocks count the sounds actually played (silent skips don't count),
+  // volume is the master gain's current value.
+  sound: () => audio.state(),
+  // Flip the mute (the same path as the speaker button); returns the new
+  // state object.
+  toggleSound: () => audio.toggle(),
+  // The dial's materials (t013): {hands, brass, tube} — the hands' silver,
+  // the chapter ring's brass and the hands' tubes' darkened steel — each
+  // {color: [r, g, b] as 8-bit sRGB channels, metalness, roughness}, read
+  // live from the shared material instances.
+  materials: () => {
+    const describe = (m) => {
+      const hex = m.color.getHex();
+      return {
+        color: [hex >> 16 & 255, hex >> 8 & 255, hex & 255],
+        metalness: m.metalness,
+        roughness: m.roughness
+      };
+    };
+    return {
+      hands: describe(silver),
+      brass: describe(brass),
+      tube: describe(darkSteel)
+    };
+  },
+  // Lighting/mood state (t009): the shadow setup, tone mapping, environment,
+  // background, shadow-caster/receiver counts, the fitted shadow camera's
+  // ortho bounds and the vignette overlay's presence and styling.
+  lighting: () => {
+    const bg = scene.background;
+    let casters = 0;
+    let receivers = 0;
+    scene.traverse((o) => {
+      if (o.isMesh) {
+        if (o.castShadow) casters += 1;
+        if (o.receiveShadow) receivers += 1;
+      }
+    });
+    const sc = key.shadow.camera;
+    const vig = document.getElementById("vignette");
+    const vigStyle = vig ? getComputedStyle(vig) : null;
+    return {
+      shadowType: renderer.shadowMap.type,
+      shadowMapSize: key.shadow.mapSize.x,
+      toneMapping: renderer.toneMapping,
+      exposure: renderer.toneMappingExposure,
+      environmentIntensity: scene.environmentIntensity,
+      // Background as 8-bit sRGB channels (the clear colour: not tone mapped).
+      background: [
+        Math.round(bg.r * 255),
+        Math.round(bg.g * 255),
+        Math.round(bg.b * 255)
+      ],
+      casters,
+      receivers,
+      shadowCamera: {
+        left: sc.left,
+        right: sc.right,
+        top: sc.top,
+        bottom: sc.bottom
+      },
+      vignette: vig ? {
+        present: true,
+        pointerEvents: vigStyle.pointerEvents,
+        gradient: vigStyle.backgroundImage
+      } : { present: false, pointerEvents: "auto", gradient: "" }
+    };
+  }
+};
+window.__demo = demo;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
